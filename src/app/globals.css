@@ -1,26 +1,72 @@
 @import "tailwindcss";
 
+/*
+ * Enfec brand system: red / black / white / neutral gray.
+ * Fixed light theme by design — the brand guide specifies white as the
+ * primary background and near-black text as constants, not a dark-mode
+ * variant. "Dark sections" are an intentional component pattern (bg-foreground)
+ * rather than a site-wide theme toggle.
+ */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #111111;
+  --surface: #ffffff;
+  --surface-muted: #f6f6f7;
+  --border: #e5e5e8;
+  --muted: #6b6b70;
+
+  --color-brand-50: #fdecec;
+  --color-brand-100: #fbd6d7;
+  --color-brand-200: #f5aeb0;
+  --color-brand-300: #ee8184;
+  --color-brand-400: #f5464c;
+  --color-brand-500: #f20d16;
+  --color-brand-600: #d10a12;
+  --color-brand-700: #a8080f;
+  --color-brand-800: #7c060b;
+  --color-brand-900: #520408;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+
+  --color-brand-50: var(--color-brand-50);
+  --color-brand-100: var(--color-brand-100);
+  --color-brand-200: var(--color-brand-200);
+  --color-brand-300: var(--color-brand-300);
+  --color-brand-400: var(--color-brand-400);
+  --color-brand-500: var(--color-brand-500);
+  --color-brand-600: var(--color-brand-600);
+  --color-brand-700: var(--color-brand-700);
+  --color-brand-800: var(--color-brand-800);
+  --color-brand-900: var(--color-brand-900);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+@keyframes enfec-audio-bar {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.audio-bar {
+  animation: enfec-audio-bar 900ms ease-in-out infinite;
+  transform-origin: bottom;
 }

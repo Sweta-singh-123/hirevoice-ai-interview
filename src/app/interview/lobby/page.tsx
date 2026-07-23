@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { LobbyClient } from "@/components/interview/LobbyClient";
+import { getInterviewSessionContext } from "@/lib/interview-session";
+import { checkInterviewUid } from "@/server/actions/candidate-verification";
+import { isDatabaseConfigured } from "@/server/env";
+import { siteConfig } from "@/config/site";
+
+export const metadata: Metadata = {
+  title: `Interview Lobby | ${siteConfig.fullName}`,
+  description: "Review your interview details before you begin.",
+};
+
+type PageProps = {
+  searchParams: Promise<{ uid?: string }>;
+};
+
+export default async function LobbyPage({ searchParams }: PageProps) {
+  const { uid } = await searchParams;
+  const context = getInterviewSessionContext(uid);
+  const dbConfigured = isDatabaseConfigured();
+
+  let interviewId: string | undefined;
+  if (dbConfigured && uid) {
+    const lookup = await checkInterviewUid(uid);
+    if (lookup.ok) interviewId = lookup.data.interviewId;
+  }
+
+  return <LobbyClient context={context} interviewId={interviewId} dbConfigured={dbConfigured} />;
+}

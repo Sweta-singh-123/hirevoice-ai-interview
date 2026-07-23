@@ -1,0 +1,27 @@
+import { z } from "zod";
+
+export const scheduleInterviewSchema = z.object({
+  candidateId: z.string().uuid({ message: "Select a candidate." }),
+  jobId: z.string().uuid({ message: "Select a job." }),
+  interviewType: z.enum(["HR_SCREENING", "TECHNICAL", "SYSTEM_DESIGN", "BEHAVIORAL", "FINAL_ROUND"]),
+  templateId: z.string().uuid().optional(),
+  interviewerId: z.string().uuid({ message: "Select a recruiter or interviewer." }),
+  scheduledAt: z.coerce.date({ message: "Select a valid date and time." }),
+  timezone: z.string().trim().optional(),
+  durationMinutes: z.number().int().min(5).default(45),
+  language: z.string().trim().default("English"),
+  expiryDate: z.coerce.date().optional(),
+  instructions: z.string().trim().optional(),
+  recordingEnabled: z.boolean().default(true),
+});
+
+export type ScheduleInterviewInput = z.infer<typeof scheduleInterviewSchema>;
+
+export const searchInterviewsSchema = z.object({
+  query: z.string().trim().optional(),
+  status: z
+    .enum(["NOT_SCHEDULED", "SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED", "EXPIRED"])
+    .optional(),
+});
+
+export type SearchInterviewsInput = z.infer<typeof searchInterviewsSchema>;

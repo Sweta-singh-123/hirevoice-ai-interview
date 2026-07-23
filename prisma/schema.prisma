@@ -1,0 +1,655 @@
+// Enfec AI Interview Platform — core database schema.
+// See /Users/enfecsweta/.claude/plans/vectorized-seeking-snowglobe.md for the design rationale.
+//
+// No live database is configured for this environment yet. This schema is validated with
+// `npx prisma validate` and compiled with `npx prisma generate`, both of which work without a
+// database connection. Run `npx prisma migrate dev` yourself once DATABASE_URL points at a real
+// Postgres instance (see .env.example and README.md).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Organization — kept minimal and optional now so multi-tenancy can be turned
+// on later (making organizationId required + filtering by it) without a
+// schema rewrite.
+// ---------------------------------------------------------------------------
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users      User[]
+  jobs       Job[]
+  candidates Candidate[]
+  interviews Interview[]
+  auditLogs  AuditLog[]
+}
+
+// ---------------------------------------------------------------------------
+// Staff identity & RBAC
+// ---------------------------------------------------------------------------
+
+model User {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  email        String  @unique
+  passwordHash String?
+  name         String
+  isActive     Boolean @default(true)
+
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  recruitedJobs      Job[]                     @relation("JobRecruiter")
+  managedJobs        Job[]                     @relation("JobHiringManager")
+  applications       CandidateJobApplication[] @relation("ApplicationRecruiter")
+  interviewsAssigned Interview[]               @relation("InterviewInterviewer")
+  recruiterNotes     RecruiterNote[]
+  humanDecisions     HumanDecision[]
+  auditLogEntries    AuditLog[]
+
+  @@index([email])
+  @@index([organizationId])
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  permissions Permission[] @relation("RolePermissions")
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  roles Role[] @relation("RolePermissions")
+}
+
+// ---------------------------------------------------------------------------
+// Jobs
+// ---------------------------------------------------------------------------
+
+enum JobStatus {
+  OPEN
+  DRAFT
+  ON_HOLD
+  CLOSED
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+enum WorkArrangement {
+  REMOTE
+  HYBRID
+  ON_SITE
+}
+
+enum ExperienceLevel {
+  ENTRY_LEVEL
+  MID_LEVEL
+  SENIOR
+  LEAD_PRINCIPAL
+}
+
+model Job {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  title           String
+  department      String
+  location        String
+  employmentType  EmploymentType
+  workArrangement WorkArrangement
+  experienceLevel ExperienceLevel
+  status          JobStatus @default(DRAFT)
+
+  description       String
+  requiredSkills    String[]
+  preferredSkills   String[]
+  responsibilities  String?
+  minQualifications String?
+  openings          Int      @default(1)
+
+  hiringManagerId String?
+  hiringManager   User?   @relation("JobHiringManager", fields: [hiringManagerId], references: [id])
+  recruiterId     String?
+  recruiter       User?   @relation("JobRecruiter", fields: [recruiterId], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  applications CandidateJobApplication[]
+
+  @@index([status])
+  @@index([organizationId])
+}
+
+// ---------------------------------------------------------------------------
+// Candidates & applications
+// ---------------------------------------------------------------------------
+
+enum CandidateStage {
+  APPLIED
+  SCREENING
+  INTERVIEW
+  OFFER
+  HIRED
+  REJECTED
+}
+
+model Candidate {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  fullName          String
+  email             String
+  phone             String?
+  location          String?
+  experienceSummary String?
+  skills            String[]
+  source            String?
+  resumeUrl         String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  applications   CandidateJobApplication[]
+  recruiterNotes RecruiterNote[]
+
+  // A candidate "person" record is scoped per organization (the same real
+  // person applying to two different companies on this platform gets two
+  // separate Candidate rows) — email uniqueness is therefore per-org, not
+  // global.
+  @@unique([organizationId, email])
+  @@index([email])
+  @@index([organizationId])
+}
+
+model CandidateJobApplication {
+  id String @id @default(uuid())
+
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id])
+  jobId       String
+  job         Job       @relation(fields: [jobId], references: [id])
+
+  stage       CandidateStage @default(APPLIED)
+  recruiterId String?
+  recruiter   User?          @relation("ApplicationRecruiter", fields: [recruiterId], references: [id])
+  appliedAt   DateTime       @default(now())
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  interviews Interview[]
+
+  @@unique([candidateId, jobId])
+}
+
+// ---------------------------------------------------------------------------
+// Interview templates & questions
+// ---------------------------------------------------------------------------
+
+model InterviewTemplate {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  questions  InterviewQuestion[]
+  interviews Interview[]
+}
+
+model InterviewQuestion {
+  id            String            @id @default(uuid())
+  templateId    String
+  template      InterviewTemplate @relation(fields: [templateId], references: [id])
+  order         Int
+  prompt        String
+  competencyTag String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  responses InterviewResponse[]
+
+  @@index([templateId])
+}
+
+// ---------------------------------------------------------------------------
+// Interviews
+// ---------------------------------------------------------------------------
+
+enum InterviewType {
+  HR_SCREENING
+  TECHNICAL
+  SYSTEM_DESIGN
+  BEHAVIORAL
+  FINAL_ROUND
+}
+
+enum InterviewStatus {
+  NOT_SCHEDULED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+// Internal `Interview.id` is a UUID and must never be used in a candidate-facing
+// URL or communication — candidates only ever see the opaque InterviewUID.uid.
+model Interview {
+  id String @id @default(uuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  applicationId String
+  application   CandidateJobApplication @relation(fields: [applicationId], references: [id])
+
+  templateId String?
+  template   InterviewTemplate? @relation(fields: [templateId], references: [id])
+
+  type             InterviewType
+  status           InterviewStatus @default(NOT_SCHEDULED)
+  scheduledAt      DateTime?
+  durationMinutes  Int             @default(45)
+  timezone         String?
+  language         String          @default("English")
+  expiryDate       DateTime?
+  recordingEnabled Boolean         @default(true)
+  instructions     String?
+
+  interviewerId String?
+  interviewer   User?  @relation("InterviewInterviewer", fields: [interviewerId], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  uid                InterviewUID?
+  invitations        Invitation[]
+  consentRecords     ConsentRecord[]
+  responses          InterviewResponse[]
+  transcriptSegments TranscriptSegment[]
+  evaluation         Evaluation?
+
+  @@index([status])
+  @@index([scheduledAt])
+  @@index([organizationId])
+}
+
+// ---------------------------------------------------------------------------
+// Secure candidate-facing interview UID (see src/server/uid.ts)
+// ---------------------------------------------------------------------------
+
+enum UidUsageStatus {
+  UNUSED
+  IN_USE
+  USED
+  EXPIRED
+  REVOKED
+}
+
+model InterviewUID {
+  id String @id @default(uuid())
+
+  interviewId String    @unique
+  interview   Interview @relation(fields: [interviewId], references: [id])
+
+  uid         String         @unique
+  expiresAt   DateTime
+  revoked     Boolean        @default(false)
+  usageStatus UidUsageStatus @default(UNUSED)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  otpChallenges OtpChallenge[]
+
+  @@index([uid])
+}
+
+// ---------------------------------------------------------------------------
+// Candidate verification — dev-only OTP challenge state.
+// Plaintext OTP codes are never stored, only otpHash (bcrypt).
+// ---------------------------------------------------------------------------
+
+model OtpChallenge {
+  id String @id @default(uuid())
+
+  interviewUidId String
+  interviewUid   InterviewUID @relation(fields: [interviewUidId], references: [id])
+
+  email       String
+  otpHash     String
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([interviewUidId])
+}
+
+// ---------------------------------------------------------------------------
+// Invitations & consent
+// ---------------------------------------------------------------------------
+
+enum InvitationChannel {
+  EMAIL
+}
+
+enum InvitationStatus {
+  PENDING
+  SENT
+  OPENED
+  EXPIRED
+  REVOKED
+}
+
+model Invitation {
+  id String @id @default(uuid())
+
+  interviewId String
+  interview   Interview @relation(fields: [interviewId], references: [id])
+
+  channel  InvitationChannel @default(EMAIL)
+  status   InvitationStatus  @default(PENDING)
+  sentAt   DateTime?
+  openedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([interviewId])
+}
+
+enum ConsentType {
+  RECORDING
+  PRIVACY_NOTICE
+}
+
+model ConsentRecord {
+  id String @id @default(uuid())
+
+  interviewId String
+  interview   Interview @relation(fields: [interviewId], references: [id])
+
+  consentType   ConsentType
+  // Which version of the recording/privacy notice text was agreed to —
+  // lets a future policy-text change be distinguished from what an earlier
+  // candidate actually consented to.
+  policyVersion String      @default("1.0")
+  consentedAt   DateTime
+  ipAddress     String?
+
+  createdAt DateTime @default(now())
+
+  @@index([interviewId])
+}
+
+// ---------------------------------------------------------------------------
+// Responses & transcript
+// ---------------------------------------------------------------------------
+
+model InterviewResponse {
+  id String @id @default(uuid())
+
+  interviewId String
+  interview   Interview @relation(fields: [interviewId], references: [id])
+
+  questionId String?
+  question   InterviewQuestion? @relation(fields: [questionId], references: [id])
+
+  answerText String?
+  startedAt  DateTime?
+  endedAt    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([interviewId])
+}
+
+enum TranscriptSpeaker {
+  AI
+  CANDIDATE
+}
+
+model TranscriptSegment {
+  id String @id @default(uuid())
+
+  interviewId String
+  interview   Interview @relation(fields: [interviewId], references: [id])
+
+  speaker     TranscriptSpeaker
+  text        String
+  timestampMs Int
+
+  createdAt DateTime @default(now())
+
+  @@index([interviewId])
+}
+
+// ---------------------------------------------------------------------------
+// Evaluation / AI evidence report
+//
+// AI never outputs a Hire/Reject decision — only the 5 advisory recommendation
+// labels below. The final hiring decision always comes from HumanDecision,
+// entered by an authorised staff user.
+// ---------------------------------------------------------------------------
+
+enum AiRecommendation {
+  STRONGLY_RECOMMENDED_FOR_HUMAN_REVIEW
+  RECOMMENDED_FOR_HUMAN_REVIEW
+  ADDITIONAL_REVIEW_REQUIRED
+  INSUFFICIENT_EVIDENCE
+  INTERVIEW_INCOMPLETE
+}
+
+enum HumanReviewStatus {
+  PENDING_REVIEW
+  IN_REVIEW
+  REVIEWED
+}
+
+enum EvaluationCompletionStatus {
+  COMPLETED
+  INCOMPLETE
+}
+
+model Evaluation {
+  id String @id @default(uuid())
+
+  interviewId String    @unique
+  interview   Interview @relation(fields: [interviewId], references: [id])
+
+  aiRecommendation  AiRecommendation
+  humanReviewStatus HumanReviewStatus @default(PENDING_REVIEW)
+  completionStatus  EvaluationCompletionStatus
+
+  // null overallScore means insufficient evidence to score — never fabricated.
+  overallScore Float?
+
+  strengths          String[]
+  clarificationAreas String[]
+  missingEvidence    String[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  competencyScores CompetencyScore[]
+  recruiterNotes   RecruiterNote[]
+  humanDecisions   HumanDecision[]
+}
+
+model CompetencyScore {
+  id String @id @default(uuid())
+
+  evaluationId String
+  evaluation   Evaluation @relation(fields: [evaluationId], references: [id])
+
+  name String
+  // A null score must always pair with an empty evidence array — enforced by
+  // the server action layer (src/server/actions), not just this schema.
+  score    Float?
+  evidence String[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([evaluationId])
+}
+
+// ---------------------------------------------------------------------------
+// Recruiter notes — can be attached to an Evaluation (report-scoped) or
+// directly to a Candidate (profile-scoped), matching the two note surfaces in
+// the existing UI.
+// ---------------------------------------------------------------------------
+
+model RecruiterNote {
+  id String @id @default(uuid())
+
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
+
+  evaluationId String?
+  evaluation   Evaluation? @relation(fields: [evaluationId], references: [id])
+
+  candidateId String?
+  candidate   Candidate?  @relation(fields: [candidateId], references: [id])
+
+  text String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([evaluationId])
+  @@index([candidateId])
+}
+
+// ---------------------------------------------------------------------------
+// Human decision — append-only history. The "current" decision is simply the
+// most recent row for a given evaluation, so every decision (and any
+// recruiter override of the AI's evidence characterization) has full
+// provenance instead of overwriting a single mutable field.
+// ---------------------------------------------------------------------------
+
+enum HumanDecisionType {
+  ADVANCE_TO_NEXT_ROUND
+  HOLD
+  REQUEST_ADDITIONAL_ASSESSMENT
+  NOT_SELECTED
+  HIRED
+}
+
+model HumanDecision {
+  id String @id @default(uuid())
+
+  evaluationId String
+  evaluation   Evaluation @relation(fields: [evaluationId], references: [id])
+
+  reviewerId String
+  reviewer   User   @relation(fields: [reviewerId], references: [id])
+
+  decision       HumanDecisionType
+  rationale      String?
+  isOverride     Boolean @default(false)
+  overrideReason String?
+
+  createdAt DateTime @default(now())
+
+  @@index([evaluationId])
+}
+
+// ---------------------------------------------------------------------------
+// Audit log — immutable, append-only. actorId is nullable so system/AI
+// generated events (e.g. "System (AI): interview completed and evidence
+// report generated") can be recorded without a staff user attached.
+// ---------------------------------------------------------------------------
+
+enum AuditOutcome {
+  SUCCESS
+  FAILURE
+}
+
+model AuditLog {
+  id String @id @default(uuid())
+
+  // Nullable only because a handful of very early/system events might not
+  // resolve to an organization (e.g. a lookup against a UID that doesn't
+  // exist at all) — every event that touches real organization-owned data
+  // must populate this.
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
+  actorId    String?
+  actor      User?   @relation(fields: [actorId], references: [id])
+  actorLabel String?
+
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+
+  // Before/after snapshots for update-type actions — never populated with
+  // secrets, OTP values, password hashes, or session tokens.
+  previousValue Json?
+  newValue      Json?
+
+  // Ties multiple audit rows from the same server action invocation
+  // together (e.g. a decision write + the evaluation status change it
+  // triggers) without needing a shared parent row.
+  correlationId String?
+
+  outcome       AuditOutcome @default(SUCCESS)
+  failureReason String?
+
+  createdAt DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([action])
+  @@index([createdAt])
+  @@index([organizationId])
+  @@index([correlationId])
+}
