@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { db } from "@/server/db";
 
 /**
@@ -19,7 +20,7 @@ export async function getSeededJob() {
 }
 
 export async function getSeededCandidate() {
-  return db.candidate.findUniqueOrThrow({ where: { email: "amara.chen@example.com" } });
+  return db.candidate.findFirstOrThrow({ where: { email: "amara.chen@example.com" } });
 }
 
 export async function getSeededInterview() {
@@ -37,11 +38,35 @@ export async function getSeededEvaluation() {
   return db.evaluation.findUniqueOrThrow({ where: { interviewId: interview.id } });
 }
 
+/**
+ * Creates a brand-new Organization plus one "HR Admin" staff user inside it
+ * (HR Admin holds every permission — see prisma/seed.ts / permission-map.ts),
+ * so cross-org tests can prove one organization's staff can't read or write
+ * another organization's data regardless of how permissive their role is.
+ */
+export async function createOrgFixture(namePrefix: string) {
+  const organization = await db.organization.create({
+    data: { name: `${namePrefix} ${randomUUID()}` },
+  });
+  const role = await db.role.findFirstOrThrow({ where: { name: "HR Admin" } });
+  const user = await db.user.create({
+    data: {
+      organizationId: organization.id,
+      email: `${namePrefix.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${randomUUID()}@example.com`,
+      name: `${namePrefix} Staff`,
+      roleId: role.id,
+    },
+    include: { role: { include: { permissions: true } } },
+  });
+  return { organization, user };
+}
+
 export function sessionForUser(user: {
   id: string;
   name: string;
   email: string;
   roleId: string;
+  organizationId: string;
   role: { name: string; permissions: { key: string }[] };
 }) {
   return {
@@ -51,6 +76,7 @@ export function sessionForUser(user: {
       email: user.email,
       roleId: user.roleId,
       roleName: user.role.name,
+      organizationId: user.organizationId,
       permissions: user.role.permissions.map((p) => p.key),
     },
     expires: new Date(Date.now() + 60 * 60 * 1000).toISOString(),

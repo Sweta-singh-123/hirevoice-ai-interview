@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { getInterviewSessionContext } from "@/lib/interview-session";
+import { guardCandidateRoute } from "@/server/candidate-route-guard";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -22,6 +23,10 @@ type PageProps = {
 };
 
 export default async function InterviewCompletePage({ searchParams }: PageProps) {
+  // Unlike the other candidate routes, a COMPLETED interview is the
+  // expected, legitimate state here — it's the only route that allows it.
+  await guardCandidateRoute({ allowCompleted: true });
+
   const { uid } = await searchParams;
   const context = getInterviewSessionContext(uid);
 

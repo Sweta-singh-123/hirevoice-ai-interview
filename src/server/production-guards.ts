@@ -1,5 +1,6 @@
 import "server-only";
 import { isProduction } from "./env";
+import { getConfiguredRateLimitStrategy, isUpstashConfigured } from "./rate-limit";
 
 const PLACEHOLDER_SECRETS = new Set([
   "replace-with-a-random-32-byte-base64-secret",
@@ -23,14 +24,19 @@ export class UnsafeProductionConfigError extends Error {
  * misconfigured production deployment refuses to serve traffic rather than
  * silently running with, e.g., a placeholder secret or no database.
  *
- * Two related protections are enforced structurally elsewhere rather than
+ * One related protection is enforced structurally elsewhere rather than
  * checked here, because there's nothing meaningful to check at runtime:
  * - The dev-only OTP console adapter throws if ever invoked with
  *   NODE_ENV=production (src/server/otp-adapter.dev.ts) — a call-site
  *   guarantee, not a startup condition.
- * - Mock-data fallback is defined to be impossible in production
- *   (src/server/env.ts's isMockFallbackAllowed()) — a function of
- *   NODE_ENV, not a separate flag that could be left on by accident.
+ *
+ * Two more ARE checked here, since each depends on more than just NODE_ENV:
+ * - Mock-data fallback is impossible in production by construction
+ *   (src/server/env.ts's isMockFallbackAllowed()), but there's nothing to
+ *   assert about it here beyond DATABASE_URL, which is already checked below.
+ * - Rate limiting (src/server/rate-limit.ts) is in-memory only — production
+ *   must either configure a real shared-store strategy or explicitly
+ *   acknowledge running as a single instance; it is never silently allowed.
  */
 export function assertSafeProductionConfig(): void {
   if (!isProduction()) return;
@@ -61,6 +67,28 @@ export function assertSafeProductionConfig(): void {
 
   if (process.env.DEBUG === "true" || process.env.DEBUG === "1") {
     problems.push("DEBUG logging is enabled.");
+  }
+
+  try {
+    const rateLimitStrategy = getConfiguredRateLimitStrategy();
+    if (rateLimitStrategy === "upstash") {
+      if (!isUpstashConfigured()) {
+        problems.push(
+          "RATE_LIMIT_STRATEGY=upstash is set, but UPSTASH_REDIS_REST_URL and/or " +
+            "UPSTASH_REDIS_REST_TOKEN are missing.",
+        );
+      }
+    } else if (process.env.RATE_LIMIT_ALLOW_SINGLE_INSTANCE !== "true") {
+      problems.push(
+        "Rate limiting is in-memory, which is not safe for a horizontally scaled deployment (each " +
+          "instance would enforce its own independent limit). Set RATE_LIMIT_STRATEGY=upstash with " +
+          "UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN configured, or set " +
+          "RATE_LIMIT_ALLOW_SINGLE_INSTANCE=true to explicitly acknowledge and accept this for a " +
+          "genuinely single-instance deployment.",
+      );
+    }
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : "Invalid RATE_LIMIT_STRATEGY.");
   }
 
   if (problems.length > 0) {

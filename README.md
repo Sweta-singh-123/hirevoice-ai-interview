@@ -59,6 +59,26 @@ npx prisma studio     # browse your data in a local GUI
 changes — review what it plans to do before confirming. This project does not use
 `prisma migrate reset`.
 
+## Rate limiting
+
+`src/server/rate-limit.ts` exposes one shared `checkRateLimit(key, limit, windowMs)` function
+that candidate verification, OTP generation/verification, and staff login all call — none of
+them depend on a specific backend.
+
+- **Local development and tests:** an in-memory limiter (a plain `Map`), used automatically.
+  It resets on every restart and does not work across multiple server instances.
+- **Production:** must use [Upstash Redis](https://upstash.com) via its REST API (works from
+  any Node.js or Edge runtime, no persistent connection needed). Set:
+  - `RATE_LIMIT_STRATEGY="upstash"`
+  - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (from your Upstash console)
+
+  These are read server-side only — `rate-limit.ts` has `import "server-only"`, so the
+  credentials can never end up in a browser bundle.
+
+Production refuses to start (`src/instrumentation.ts` / `assertSafeProductionConfig`) unless
+Upstash is configured, or you explicitly set `RATE_LIMIT_ALLOW_SINGLE_INSTANCE="true"` to
+acknowledge a deliberately single-instance deployment still using the in-memory limiter.
+
 ## What's real vs. mock right now
 
 - **Real:** database schema (`prisma/schema.prisma`), staff authentication architecture

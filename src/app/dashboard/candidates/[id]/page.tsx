@@ -13,6 +13,11 @@ export const metadata: Metadata = {
   description: "Candidate profile, interview history, and scorecards.",
 };
 
+// Currently reads static mock data (see known gaps in the hardening
+// report), but forced dynamic now so this page never gets frozen into a
+// stale build-time snapshot once it's wired to live, per-candidate data.
+export const dynamic = "force-dynamic";
+
 type PageProps = {
   params: Promise<{ id: string }>;
 };

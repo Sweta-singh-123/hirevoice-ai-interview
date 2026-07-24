@@ -10,6 +10,10 @@ export const metadata: Metadata = {
   description: "Manage open roles and track candidate pipelines.",
 };
 
+// Reads live, organization-scoped data every request — never serve a
+// build-time snapshot for this page.
+export const dynamic = "force-dynamic";
+
 export default async function JobsPage() {
   const jobs = await getJobs();
 

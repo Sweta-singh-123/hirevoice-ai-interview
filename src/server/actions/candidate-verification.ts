@@ -14,7 +14,7 @@ import { db } from "@/server/db";
 export async function checkInterviewUid(
   uid: string,
 ): Promise<VerificationResult<{ interviewId: string; maskedEmail: string }>> {
-  return lookupInterviewByUid(uid);
+  return lookupInterviewByUid(uid, uid);
 }
 
 export async function requestCandidateOtp(

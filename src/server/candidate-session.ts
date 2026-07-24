@@ -41,6 +41,42 @@ export function createInterviewSessionToken(interviewId: string): {
 }
 
 /**
+ * Verifies a token's signature and expiry and, if valid, returns the
+ * interviewId embedded in it — otherwise null. Unlike
+ * verifyInterviewSessionToken below, this does not take an "expected"
+ * interviewId from the caller; it is the single source of truth for "which
+ * interview is this candidate's session for", used by page-level route
+ * guards that must not trust a URL/UID parameter as that source instead.
+ */
+export function getVerifiedInterviewId(token: string | undefined | null): string | null {
+  if (!token) return null;
+
+  const [payloadB64, signature] = token.split(".");
+  if (!payloadB64 || !signature) return null;
+
+  let payload: string;
+  try {
+    payload = Buffer.from(payloadB64, "base64url").toString("utf8");
+  } catch {
+    return null;
+  }
+
+  const expectedSignature = sign(payload);
+  const providedBuf = Buffer.from(signature);
+  const expectedBuf = Buffer.from(expectedSignature);
+  if (providedBuf.length !== expectedBuf.length || !timingSafeEqual(providedBuf, expectedBuf)) {
+    return null;
+  }
+
+  const [tokenInterviewId, expiresAtRaw] = payload.split(".");
+  const expiresAt = Number(expiresAtRaw);
+  if (!tokenInterviewId || !Number.isFinite(expiresAt)) return null;
+  if (Date.now() > expiresAt) return null;
+
+  return tokenInterviewId;
+}
+
+/**
  * Verifies a token was (a) signed by us, (b) not expired, and (c) issued for
  * this exact interviewId — a token for one interview cannot be reused to
  * access another, even before it expires.
@@ -49,30 +85,5 @@ export function verifyInterviewSessionToken(
   token: string | undefined | null,
   interviewId: string,
 ): boolean {
-  if (!token) return false;
-
-  const [payloadB64, signature] = token.split(".");
-  if (!payloadB64 || !signature) return false;
-
-  let payload: string;
-  try {
-    payload = Buffer.from(payloadB64, "base64url").toString("utf8");
-  } catch {
-    return false;
-  }
-
-  const expectedSignature = sign(payload);
-  const providedBuf = Buffer.from(signature);
-  const expectedBuf = Buffer.from(expectedSignature);
-  if (providedBuf.length !== expectedBuf.length || !timingSafeEqual(providedBuf, expectedBuf)) {
-    return false;
-  }
-
-  const [tokenInterviewId, expiresAtRaw] = payload.split(".");
-  const expiresAt = Number(expiresAtRaw);
-  if (!tokenInterviewId || !Number.isFinite(expiresAt)) return false;
-  if (Date.now() > expiresAt) return false;
-  if (tokenInterviewId !== interviewId) return false;
-
-  return true;
+  return getVerifiedInterviewId(token) === interviewId;
 }

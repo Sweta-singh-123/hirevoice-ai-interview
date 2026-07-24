@@ -4,6 +4,11 @@ import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Logo } from "@/components/layout/Logo";
 import { CandidateAccessForm } from "@/components/auth/CandidateAccessForm";
+import { FormStatusBanner } from "@/components/dashboard/FormStatusBanner";
+import {
+  CANDIDATE_SESSION_ERROR_PARAM,
+  CANDIDATE_SESSION_ERROR_VALUE,
+} from "@/server/candidate-route-guard";
 import { isDatabaseConfigured } from "@/server/env";
 import { siteConfig } from "@/config/site";
 
@@ -18,7 +23,13 @@ const instructions = [
   "Find a quiet, well-lit space for your interview.",
 ];
 
-export default function CandidateAccessPage() {
+type PageProps = {
+  searchParams: Promise<{ [CANDIDATE_SESSION_ERROR_PARAM]?: string }>;
+};
+
+export default async function CandidateAccessPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const showSessionError = params[CANDIDATE_SESSION_ERROR_PARAM] === CANDIDATE_SESSION_ERROR_VALUE;
   const dbConfigured = isDatabaseConfigured();
 
   return (
@@ -58,6 +69,15 @@ export default function CandidateAccessPage() {
               Enter the details from your interview invitation to continue.
             </p>
           </div>
+
+          {showSessionError ? (
+            <div className="mb-4">
+              <FormStatusBanner
+                variant="error"
+                message="Your session has expired or is no longer valid. Please verify your access again."
+              />
+            </div>
+          ) : null}
 
           <CandidateAccessForm dbConfigured={dbConfigured} />
 

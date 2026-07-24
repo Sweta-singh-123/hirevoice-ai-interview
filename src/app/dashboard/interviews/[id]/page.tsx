@@ -13,6 +13,11 @@ export const metadata: Metadata = {
   description: "Interview overview, schedule, and status.",
 };
 
+// Currently reads static mock data (see known gaps in the hardening
+// report), but forced dynamic now so this page never gets frozen into a
+// stale build-time snapshot once it's wired to live, per-interview data.
+export const dynamic = "force-dynamic";
+
 type PageProps = {
   params: Promise<{ id: string }>;
 };

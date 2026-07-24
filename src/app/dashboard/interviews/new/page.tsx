@@ -4,6 +4,7 @@ import { ScheduleInterviewForm } from "@/components/interviews/ScheduleInterview
 import { getCandidates } from "@/server/data/candidates";
 import { getJobs } from "@/server/data/jobs";
 import { getStaffOptions } from "@/server/data/staff";
+import { PERMISSIONS } from "@/server/permission-map";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export default async function ScheduleInterviewPage({ searchParams }: PageProps)
   const [candidates, jobs, interviewers] = await Promise.all([
     getCandidates(),
     getJobs(),
-    getStaffOptions("interview:schedule"),
+    getStaffOptions(PERMISSIONS.INTERVIEW_SCHEDULE),
   ]);
 
   return (

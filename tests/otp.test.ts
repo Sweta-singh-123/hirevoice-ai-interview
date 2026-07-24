@@ -9,11 +9,17 @@ const createdInterviewIds: string[] = [];
 
 async function createThrowawayUid() {
   const seededInterview = await getSeededInterview();
+  // Status is deliberately COMPLETED — not one of scheduleInterview's
+  // "active" statuses (so this fixture doesn't trip its idempotency guard
+  // when this suite runs alongside tests/interviews.test.ts), and not
+  // CANCELLED/EXPIRED either (candidate-verification's UID resolution
+  // rejects those, which would break the OTP tests themselves).
   const interview = await db.interview.create({
     data: {
+      organizationId: seededInterview.organizationId,
       applicationId: seededInterview.applicationId,
       type: "TECHNICAL",
-      status: "SCHEDULED",
+      status: "COMPLETED",
     },
   });
   createdInterviewIds.push(interview.id);

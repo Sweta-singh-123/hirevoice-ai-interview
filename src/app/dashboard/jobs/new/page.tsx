@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { CreateJobForm } from "@/components/jobs/CreateJobForm";
 import { getStaffOptions } from "@/server/data/staff";
+import { PERMISSIONS } from "@/server/permission-map";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default async function CreateJobPage() {
   const [hiringManagers, recruiters] = await Promise.all([
     getStaffOptions(),
-    getStaffOptions("job:create"),
+    getStaffOptions(PERMISSIONS.JOB_CREATE),
   ]);
 
   return (

@@ -11,6 +11,8 @@ import { devOtpAdapter } from "./otp-adapter.dev";
 const OTP_LENGTH = 6;
 const OTP_EXPIRY_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
+const UID_LOOKUP_LIMIT = 10;
+const UID_LOOKUP_WINDOW_MS = 15 * 60 * 1000;
 const OTP_REQUEST_LIMIT = 3;
 const OTP_REQUEST_WINDOW_MS = 15 * 60 * 1000;
 const OTP_VERIFY_LIMIT = 5;
@@ -52,10 +54,19 @@ async function resolveActiveUidRecord(uid: string) {
 /**
  * Step 1: resolve a candidate-facing UID to an interview, without revealing
  * whether a mismatched email belongs to a real interview (see requestOtp).
+ * Rate-limited by the UID itself — bounds automated guessing against any one
+ * UID (a full enumeration defense would also need an IP-derived key, which
+ * this app does not currently capture; see phase report).
  */
 export async function lookupInterviewByUid(
   uid: string,
+  rateLimitKey: string,
 ): Promise<VerificationResult<{ interviewId: string; maskedEmail: string }>> {
+  const rate = await checkRateLimit(`uid-lookup:${rateLimitKey}`, UID_LOOKUP_LIMIT, UID_LOOKUP_WINDOW_MS);
+  if (!rate.allowed) {
+    return { ok: false, error: "Too many attempts. Please try again later." };
+  }
+
   try {
     const record = await resolveActiveUidRecord(uid);
     if (!record) {
@@ -85,7 +96,7 @@ export async function requestOtp(
   email: string,
   rateLimitKey: string,
 ): Promise<VerificationResult<{ challengeId: string }>> {
-  const rate = checkRateLimit(`otp-request:${rateLimitKey}`, OTP_REQUEST_LIMIT, OTP_REQUEST_WINDOW_MS);
+  const rate = await checkRateLimit(`otp-request:${rateLimitKey}`, OTP_REQUEST_LIMIT, OTP_REQUEST_WINDOW_MS);
   if (!rate.allowed) {
     return { ok: false, error: "Too many code requests. Please try again later." };
   }
@@ -148,7 +159,7 @@ export async function verifyOtp(
   code: string,
   rateLimitKey: string,
 ): Promise<VerificationResult<{ interviewId: string; sessionToken: string; sessionMaxAgeSeconds: number }>> {
-  const rate = checkRateLimit(`otp-verify:${rateLimitKey}`, OTP_VERIFY_LIMIT, OTP_VERIFY_WINDOW_MS);
+  const rate = await checkRateLimit(`otp-verify:${rateLimitKey}`, OTP_VERIFY_LIMIT, OTP_VERIFY_WINDOW_MS);
   if (!rate.allowed) {
     return { ok: false, error: "Too many attempts. Please try again later." };
   }
@@ -157,20 +168,22 @@ export async function verifyOtp(
     const now = new Date();
 
     // Atomically claims one attempt: only succeeds if the challenge is
-    // still unconsumed, unexpired, and under the attempt limit. This is the
-    // single source of truth for "is this attempt allowed" — there is no
+    // still unconsumed, unexpired, and under ITS OWN attempt limit. This is
+    // the single source of truth for "is this attempt allowed" — there is no
     // separate read-then-check-then-write, so two concurrent requests can't
-    // both observe attempts < max and both proceed.
-    const claimed = await db.otpChallenge.updateMany({
-      where: {
-        id: challengeId,
-        consumedAt: null,
-        expiresAt: { gt: now },
-        attempts: { lt: OTP_MAX_ATTEMPTS },
-      },
-      data: { attempts: { increment: 1 } },
-    });
-    if (claimed.count === 0) {
+    // both observe attempts < maxAttempts and both proceed. Comparing two
+    // columns (attempts < maxAttempts) isn't expressible in a Prisma `where`
+    // filter, so this one claim step uses a raw statement; everything else
+    // stays on the regular Prisma client.
+    const claimedRows: number = await db.$executeRaw`
+      UPDATE "OtpChallenge"
+      SET attempts = attempts + 1
+      WHERE id = ${challengeId}
+        AND "consumedAt" IS NULL
+        AND "expiresAt" > ${now}
+        AND attempts < "maxAttempts"
+    `;
+    if (claimedRows === 0) {
       return { ok: false, error: "This code is no longer valid. Please request a new one." };
     }
 

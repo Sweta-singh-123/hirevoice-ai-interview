@@ -8,6 +8,11 @@ export const metadata: Metadata = {
   description: "Review AI-generated interview evidence reports.",
 };
 
+// Currently reads static mock data (see known gaps in the hardening
+// report), but forced dynamic now so this page never gets frozen into a
+// stale build-time snapshot once it's wired to live report data.
+export const dynamic = "force-dynamic";
+
 export default function ReportsPage() {
   return (
     <div className="flex flex-col gap-6">

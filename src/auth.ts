@@ -4,6 +4,10 @@ import bcrypt from "bcryptjs";
 import { authConfig } from "@/auth.config";
 import { appendAuditLog } from "@/server/audit";
 import { db, isDatabaseConfigured } from "@/server/db";
+import { checkRateLimit } from "@/server/rate-limit";
+
+const LOGIN_ATTEMPT_LIMIT = 5;
+const LOGIN_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 
 // Staff authentication only. Candidate access is handled entirely by
 // src/server/candidate-verification.ts (UID + email + OTP + consent) and
@@ -40,6 +44,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           typeof credentials?.email === "string" ? credentials.email.trim().toLowerCase() : "";
         const password = typeof credentials?.password === "string" ? credentials.password : "";
         if (!email || !password) return null;
+
+        // Keyed by the submitted email (hashed inside checkRateLimit — see
+        // src/server/rate-limit.ts) so repeated failed attempts against one
+        // account are bounded. Rejected silently as a normal login failure
+        // (not a distinct error) so the UI never reveals rate-limit state.
+        const rate = await checkRateLimit(
+          `staff-login:${email}`,
+          LOGIN_ATTEMPT_LIMIT,
+          LOGIN_ATTEMPT_WINDOW_MS,
+        );
+        if (!rate.allowed) return null;
 
         const user = await db.user.findUnique({
           where: { email, deletedAt: null },

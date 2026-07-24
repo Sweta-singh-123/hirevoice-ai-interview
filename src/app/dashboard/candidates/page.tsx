@@ -11,6 +11,10 @@ export const metadata: Metadata = {
   description: "Track candidates across every stage of your pipeline.",
 };
 
+// Reads live, organization-scoped data every request — never serve a
+// build-time snapshot for this page.
+export const dynamic = "force-dynamic";
+
 export default async function CandidatesPage() {
   const [candidates, jobs] = await Promise.all([getCandidates(), getJobs()]);
 

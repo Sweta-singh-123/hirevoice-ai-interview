@@ -10,6 +10,10 @@ export const metadata: Metadata = {
   description: "Track scheduled, in-progress, and completed interviews.",
 };
 
+// Reads live, organization-scoped data every request — never serve a
+// build-time snapshot for this page.
+export const dynamic = "force-dynamic";
+
 export default async function InterviewsPage() {
   const interviews = await getInterviews();
 
