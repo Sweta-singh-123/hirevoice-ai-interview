@@ -70,7 +70,7 @@ export function StaffLoginForm({ dbConfigured }: StaffLoginFormProps) {
 
     if (result?.error) {
       setStatus("idle");
-      setServerError("Incorrect email or password. Please try again.");
+      setServerError("Invalid email or password.");
       return;
     }
 

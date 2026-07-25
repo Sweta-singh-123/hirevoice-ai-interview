@@ -10,3 +10,4 @@ export { Select } from "./Select";
 export { Textarea } from "./Textarea";
 export { FieldError } from "./FieldError";
 export { Skeleton } from "./Skeleton";
+export { Modal } from "./Modal";

@@ -29,7 +29,7 @@ export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
 export const ALL_PERMISSIONS: PermissionKey[] = Object.values(PERMISSIONS);
 
-export type RoleName = "Recruiter" | "Interviewer" | "Hiring Manager" | "HR Admin";
+export type RoleName = "Recruiter" | "Interviewer" | "Hiring Manager" | "HR Admin" | "HR";
 
 /**
  * Standard role -> permission-set definitions, seeded by prisma/seed.ts and
@@ -63,4 +63,14 @@ export const ROLE_PERMISSIONS: Record<RoleName, PermissionKey[]> = {
     PERMISSIONS.DECISION_SAVE,
   ],
   "HR Admin": ALL_PERMISSIONS,
+  // Scoped staff role assignable via Staff Management: candidate-facing HR
+  // work (viewing/adding candidates, seeing jobs/interviews, leaving notes)
+  // without job creation or hiring-decision authority.
+  HR: [
+    PERMISSIONS.JOB_VIEW,
+    PERMISSIONS.CANDIDATE_VIEW,
+    PERMISSIONS.CANDIDATE_CREATE,
+    PERMISSIONS.INTERVIEW_VIEW,
+    PERMISSIONS.NOTE_SAVE,
+  ],
 };

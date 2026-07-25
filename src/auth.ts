@@ -1,13 +1,8 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import bcrypt from "bcryptjs";
 import { authConfig } from "@/auth.config";
 import { appendAuditLog } from "@/server/audit";
-import { db, isDatabaseConfigured } from "@/server/db";
-import { checkRateLimit } from "@/server/rate-limit";
-
-const LOGIN_ATTEMPT_LIMIT = 5;
-const LOGIN_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+import { authorizeStaffCredentials } from "@/server/staff-authorize";
 
 // Staff authentication only. Candidate access is handled entirely by
 // src/server/candidate-verification.ts (UID + email + OTP + consent) and
@@ -32,50 +27,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
-        if (!isDatabaseConfigured()) {
-          // Explicit, clear dev error — never a fake "always succeeds" stub.
-          throw new Error(
-            "Database is not configured for authentication. Set DATABASE_URL to enable staff sign-in.",
-          );
-        }
-
-        const email =
-          typeof credentials?.email === "string" ? credentials.email.trim().toLowerCase() : "";
-        const password = typeof credentials?.password === "string" ? credentials.password : "";
-        if (!email || !password) return null;
-
-        // Keyed by the submitted email (hashed inside checkRateLimit — see
-        // src/server/rate-limit.ts) so repeated failed attempts against one
-        // account are bounded. Rejected silently as a normal login failure
-        // (not a distinct error) so the UI never reveals rate-limit state.
-        const rate = await checkRateLimit(
-          `staff-login:${email}`,
-          LOGIN_ATTEMPT_LIMIT,
-          LOGIN_ATTEMPT_WINDOW_MS,
-        );
-        if (!rate.allowed) return null;
-
-        const user = await db.user.findUnique({
-          where: { email, deletedAt: null },
-          include: { role: { include: { permissions: true } } },
-        });
-
-        if (!user || !user.isActive || !user.passwordHash) return null;
-
-        const passwordMatches = await bcrypt.compare(password, user.passwordHash);
-        if (!passwordMatches) return null;
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          organizationId: user.organizationId,
-          roleId: user.roleId,
-          roleName: user.role.name,
-          permissions: user.role.permissions.map((permission) => permission.key),
-        };
-      },
+      authorize: authorizeStaffCredentials,
     }),
   ],
   callbacks: {

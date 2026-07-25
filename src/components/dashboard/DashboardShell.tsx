@@ -20,44 +20,48 @@ function getInitials(name?: string | null): string {
 
 function SidebarLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const permissions = session?.user.permissions ?? [];
 
   return (
     <nav className="flex flex-col gap-1">
-      {dashboardNav.map((link) => {
-        const isActive =
-          link.href === "/dashboard"
-            ? pathname === link.href
-            : pathname.startsWith(link.href);
+      {dashboardNav
+        .filter((link) => !link.permission || permissions.includes(link.permission))
+        .map((link) => {
+          const isActive =
+            link.href === "/dashboard"
+              ? pathname === link.href
+              : pathname.startsWith(link.href);
 
-        if (link.disabled) {
+          if (link.disabled) {
+            return (
+              <span
+                key={link.href}
+                className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-muted/50"
+              >
+                {link.label}
+                <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                  Soon
+                </span>
+              </span>
+            );
+          }
+
           return (
-            <span
+            <Link
               key={link.href}
-              className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-muted/50"
+              href={link.href}
+              onClick={onNavigate}
+              className={`rounded-lg border-l-2 px-3 py-2.5 text-sm font-medium transition-colors duration-200 ${
+                isActive
+                  ? "border-brand-500 bg-brand-50 text-brand-700"
+                  : "border-transparent text-foreground/70 hover:bg-surface-muted hover:text-foreground"
+              }`}
             >
               {link.label}
-              <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
-                Soon
-              </span>
-            </span>
+            </Link>
           );
-        }
-
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            onClick={onNavigate}
-            className={`rounded-lg border-l-2 px-3 py-2.5 text-sm font-medium transition-colors duration-200 ${
-              isActive
-                ? "border-brand-500 bg-brand-50 text-brand-700"
-                : "border-transparent text-foreground/70 hover:bg-surface-muted hover:text-foreground"
-            }`}
-          >
-            {link.label}
-          </Link>
-        );
-      })}
+        })}
     </nav>
   );
 }
