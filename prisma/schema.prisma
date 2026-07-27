@@ -95,7 +95,7 @@ model Job {
 }
 
 model Candidate {
-  id                 String                    @id @default(uuid())
+  id                 String                     @id @default(uuid())
   fullName           String
   email              String
   phone              String?
@@ -104,15 +104,16 @@ model Candidate {
   skills             String[]
   source             String?
   resumeUrl          String?
-  createdAt          DateTime                  @default(now())
-  updatedAt          DateTime                  @updatedAt
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
   deletedAt          DateTime?
   organizationId     String
-  organization       Organization              @relation(fields: [organizationId], references: [id])
+  organization       Organization               @relation(fields: [organizationId], references: [id])
   applications       CandidateJobApplication[]
   interviewResponses InterviewResponse[]
   interviewSessions  InterviewSession[]
   recruiterNotes     RecruiterNote[]
+  invitationTokens   CandidateInvitationToken[]
 
   @@unique([organizationId, email])
   @@index([email])
@@ -163,21 +164,21 @@ model InterviewQuestion {
 }
 
 model Interview {
-  id                       String                  @id @default(uuid())
+  id                       String                     @id @default(uuid())
   applicationId            String
   templateId               String?
   type                     InterviewType
-  status                   InterviewStatus         @default(NOT_SCHEDULED)
+  status                   InterviewStatus            @default(NOT_SCHEDULED)
   scheduledAt              DateTime?
-  durationMinutes          Int                     @default(45)
+  durationMinutes          Int                        @default(45)
   timezone                 String?
-  language                 String                  @default("English")
+  language                 String                     @default("English")
   expiryDate               DateTime?
-  recordingEnabled         Boolean                 @default(true)
+  recordingEnabled         Boolean                    @default(true)
   instructions             String?
   interviewerId            String?
-  createdAt                DateTime                @default(now())
-  updatedAt                DateTime                @updatedAt
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @updatedAt
   deletedAt                DateTime?
   organizationId           String
   agentId                  String?
@@ -185,15 +186,16 @@ model Interview {
   deviceCheckCompletedAt   DateTime?
   consentRecords           ConsentRecord[]
   evaluation               Evaluation?
-  agent                    InterviewAgent?         @relation(fields: [agentId], references: [id])
-  application              CandidateJobApplication @relation(fields: [applicationId], references: [id])
-  interviewer              User?                   @relation("InterviewInterviewer", fields: [interviewerId], references: [id])
-  organization             Organization            @relation(fields: [organizationId], references: [id])
-  template                 InterviewTemplate?      @relation(fields: [templateId], references: [id])
+  agent                    InterviewAgent?            @relation(fields: [agentId], references: [id])
+  application              CandidateJobApplication    @relation(fields: [applicationId], references: [id])
+  interviewer              User?                      @relation("InterviewInterviewer", fields: [interviewerId], references: [id])
+  organization             Organization               @relation(fields: [organizationId], references: [id])
+  template                 InterviewTemplate?         @relation(fields: [templateId], references: [id])
   responses                InterviewResponse[]
   sessions                 InterviewSession[]
   uid                      InterviewUID?
   invitations              Invitation[]
+  invitationTokens         CandidateInvitationToken[]
   transcriptSegments       TranscriptSegment[]
 
   @@index([status])
@@ -245,6 +247,25 @@ model Invitation {
   @@index([interviewId])
 }
 
+model CandidateInvitationToken {
+  id          String    @id @default(uuid())
+  tokenHash   String    @unique
+  interviewId String
+  candidateId String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([tokenHash])
+  @@index([interviewId])
+  @@index([candidateId])
+  @@index([expiresAt])
+}
+
 model ConsentRecord {
   id            String      @id @default(uuid())
   interviewId   String
@@ -256,6 +277,26 @@ model ConsentRecord {
   interview     Interview   @relation(fields: [interviewId], references: [id])
 
   @@index([interviewId])
+}
+
+model EmailLog {
+  id                 String    @id @default(uuid())
+  provider           String
+  template           String
+  recipient          String
+  status             EmailLogStatus @default(SENT)
+  providerMessageId  String?
+  interviewId        String?
+  candidateId        String?
+  errorCode          String?
+  errorMessage       String?
+  createdAt          DateTime  @default(now())
+  sentAt             DateTime?
+
+  @@index([recipient])
+  @@index([interviewId])
+  @@index([candidateId])
+  @@index([createdAt])
 }
 
 model InterviewResponse {
@@ -568,4 +609,10 @@ enum TTSProviderName {
   MOCK
   COQUI
   KOKORO
+}
+
+enum EmailLogStatus {
+  QUEUED
+  SENT
+  FAILED
 }

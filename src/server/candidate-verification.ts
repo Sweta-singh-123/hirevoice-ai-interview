@@ -11,8 +11,9 @@ import {
   verifyInterviewSessionToken,
 } from "./candidate-session";
 import { db, DatabaseNotConfiguredError } from "./db";
-import { devOtpAdapter } from "./otp-adapter.dev";
 import { checkRateLimit } from "./rate-limit";
+import { getEmailService } from "./email/email-service";
+import { logEmailSend } from "./email/email-log";
 
 const OTP_LENGTH = 6;
 const OTP_EXPIRY_MINUTES = 10;
@@ -67,6 +68,7 @@ async function resolveActiveUidRecord(uid: string) {
           application: {
             include: {
               candidate: true,
+              job: true,
             },
           },
         },
@@ -362,12 +364,29 @@ export async function requestOtp(
       expiresAt: challenge.expiresAt.toISOString(),
     });
 
-    await devOtpAdapter.sendOtp(candidate.email, code);
-
-    console.log("[OTP DEBUG] Development OTP sent", {
+    // Send OTP email
+    const emailService = getEmailService();
+    const emailResult = await emailService.sendOtpEmail({
+      candidateName: candidate.fullName,
       email: candidate.email,
-      challengeId: challenge.id,
+      otpCode: code,
+      expiryMinutes: OTP_EXPIRY_MINUTES,
+      interviewContext: `${record.interview.type.replace(/_/g, " ")} interview for ${record.interview.application.job?.title || "position"}`,
     });
+
+    await logEmailSend("otp-code", candidate.email, emailResult, {
+      interviewId: record.interviewId,
+      candidateId: candidate.id,
+    });
+
+    // Log in development only (not sensitive since hashed in DB)
+    if (process.env.NODE_ENV !== "production") {
+      console.log("[OTP DEBUG] OTP email sent", {
+        email: candidate.email,
+        challengeId: challenge.id,
+        emailResult: emailResult.ok ? "success" : emailResult.error,
+      });
+    }
 
     await appendAuditLog({
       organizationId: record.interview.organizationId,

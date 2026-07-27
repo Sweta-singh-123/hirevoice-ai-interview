@@ -9,6 +9,9 @@ import { toActionError, type ActionResult } from "@/server/action-result";
 import { RecordNotFoundError } from "@/server/org-scope";
 import { generateUniqueInterviewUid } from "@/server/uid";
 import { scheduleInterviewSchema, searchInterviewsSchema } from "@/server/validation/interview";
+import { createInvitationToken } from "@/server/email/invitation-token";
+import { getEmailService } from "@/server/email/email-service";
+import { logEmailSend } from "@/server/email/email-log";
 
 const DEFAULT_UID_VALIDITY_DAYS = 7;
 
@@ -139,6 +142,61 @@ export async function scheduleInterview(
 
       return created;
     });
+
+    // Send invitation email after interview is created
+    try {
+      const fullInterview = await db.interview.findUnique({
+        where: { id: interview.id },
+        include: {
+          application: {
+            include: {
+              candidate: true,
+              job: true,
+            },
+          },
+        },
+      });
+
+      if (fullInterview && fullInterview.application.candidate) {
+        const candidate = fullInterview.application.candidate;
+        const job = fullInterview.application.job;
+
+        // Create invitation token
+        const inviteToken = await createInvitationToken(
+          interview.id,
+          candidate.id,
+        );
+
+        // Send invitation email
+        const emailService = getEmailService();
+        const emailResult = await emailService.sendInterviewInvitation({
+          candidateName: candidate.fullName,
+          email: candidate.email,
+          jobRole: job?.title || "Position",
+          scheduledAt: data.scheduledAt,
+          timezone: data.timezone || "UTC",
+          durationMinutes: data.durationMinutes,
+          interviewType: data.interviewType,
+          recruiterName: session.user.name || "Recruiter",
+          inviteToken,
+          appBaseUrl: process.env.APP_BASE_URL || "http://localhost:3000",
+        });
+
+        await logEmailSend("interview-invitation", candidate.email, emailResult, {
+          interviewId: interview.id,
+          candidateId: candidate.id,
+        });
+
+        console.log("[Interview] Invitation email sent", {
+          interviewId: interview.id,
+          candidateEmail: candidate.email,
+          emailStatus: emailResult.ok ? "success" : emailResult.error,
+        });
+      }
+    } catch (emailError) {
+      // Log email error but don't fail the interview creation
+      console.error("[Interview] Failed to send invitation email:", emailError);
+    }
 
     return { ok: true, data: { interviewId: interview.id } };
   } catch (error) {
