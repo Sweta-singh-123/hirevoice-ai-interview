@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { logout } from "@/server/actions/candidate-auth";
 import { Button } from "@/components/ui/Button";
+import { NotificationBell } from "./NotificationBell";
 
 interface CandidateShellProps {
   candidateName: string;
@@ -56,6 +57,7 @@ export function CandidateShell({ candidateName, children }: CandidateShellProps)
 
             {/* User Menu */}
             <div className="flex items-center gap-4">
+              <NotificationBell />
               <div className="text-right hidden sm:block">
                 <p className="text-sm font-medium text-slate-900 dark:text-white">
                   {candidateName}

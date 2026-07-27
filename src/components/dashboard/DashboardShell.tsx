@@ -8,6 +8,7 @@ import { dashboardNav, siteConfig } from "@/config/site";
 import { Logo } from "@/components/layout/Logo";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import type { ReactNode } from "react";
 
 function getInitials(name?: string | null): string {
@@ -141,6 +142,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           <div className="flex items-center gap-4">
             <ThemeToggle />
+            <NotificationBell />
             {session?.user ? (
               <div className="flex items-center gap-3 border-l border-border pl-4 dark:border-border">
                 <span className="text-sm text-secondary-text dark:text-secondary-text">{session.user.name}</span>

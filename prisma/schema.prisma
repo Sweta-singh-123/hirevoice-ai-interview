@@ -8,16 +8,17 @@ datasource db {
 }
 
 model Organization {
-  id         String           @id @default(uuid())
-  name       String
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
-  auditLogs  AuditLog[]
-  candidates Candidate[]
-  interviews Interview[]
-  agents     InterviewAgent[]
-  jobs       Job[]
-  users      User[]
+  id            String           @id @default(uuid())
+  name          String
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  auditLogs     AuditLog[]
+  candidates    Candidate[]
+  interviews    Interview[]
+  agents        InterviewAgent[]
+  jobs          Job[]
+  users         User[]
+  notifications Notification[]
 }
 
 model User {
@@ -38,6 +39,7 @@ model User {
   managedJobs        Job[]                     @relation("JobHiringManager")
   recruitedJobs      Job[]                     @relation("JobRecruiter")
   recruiterNotes     RecruiterNote[]
+  notifications      Notification[]            @relation("NotificationUser")
   organization       Organization              @relation(fields: [organizationId], references: [id])
   role               Role                      @relation(fields: [roleId], references: [id])
 
@@ -116,6 +118,7 @@ model Candidate {
   invitationTokens   CandidateInvitationToken[]
   loginChallenges    CandidateLoginChallenge[]
   sessions           CandidateSession[]
+  notifications      Notification[]             @relation("NotificationCandidate")
 
   @@unique([organizationId, email])
   @@index([email])
@@ -149,6 +152,36 @@ model CandidateSession {
 
   @@index([candidateId])
   @@index([expiresAt])
+}
+
+model Notification {
+  id                  String                       @id @default(uuid())
+  organizationId      String
+  recipientType       NotificationRecipientType
+  recipientCandidateId String?
+  recipientUserId     String?
+  type                NotificationType
+  title               String
+  message             String
+  actionUrl           String?
+  relatedInterviewId  String?
+  relatedCandidateId  String?
+  metadata            Json?
+  readAt              DateTime?
+  archivedAt          DateTime?
+  createdAt           DateTime                     @default(now())
+  updatedAt           DateTime                     @updatedAt
+  organization        Organization                @relation(fields: [organizationId], references: [id])
+  recipientCandidate  Candidate?                   @relation("NotificationCandidate", fields: [recipientCandidateId], references: [id], onDelete: Cascade)
+  recipientUser       User?                        @relation("NotificationUser", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  relatedInterview    Interview?                   @relation(fields: [relatedInterviewId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([recipientCandidateId])
+  @@index([recipientUserId])
+  @@index([readAt])
+  @@index([createdAt])
+  @@index([recipientType])
 }
 
 model CandidateJobApplication {
@@ -228,6 +261,7 @@ model Interview {
   invitations              Invitation[]
   invitationTokens         CandidateInvitationToken[]
   transcriptSegments       TranscriptSegment[]
+  notifications            Notification[]
 
   @@index([status])
   @@index([scheduledAt])
@@ -646,4 +680,26 @@ enum EmailLogStatus {
   QUEUED
   SENT
   FAILED
+}
+
+enum NotificationRecipientType {
+  CANDIDATE
+  STAFF
+}
+
+enum NotificationType {
+  INTERVIEW_ASSIGNED
+  INTERVIEW_RESCHEDULED
+  INTERVIEW_STARTING_SOON
+  INTERVIEW_CANCELLED
+  INTERVIEW_COMPLETED
+  STATUS_UPDATED
+  NEXT_ROUND_INVITATION
+  CANDIDATE_STARTED_INTERVIEW
+  CANDIDATE_COMPLETED_INTERVIEW
+  EVALUATION_COMPLETED
+  EVALUATION_FAILED
+  CANDIDATE_REQUIRES_REVIEW
+  INTERVIEW_EXPIRED
+  EMAIL_DELIVERY_FAILED
 }
