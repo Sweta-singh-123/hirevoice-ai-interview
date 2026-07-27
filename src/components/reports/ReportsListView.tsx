@@ -1,61 +1,76 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { AiAdvisoryNotice } from "@/components/reports/AiAdvisoryNotice";
-import { interviews, jobs } from "@/lib/mock-data";
-import {
-  aiRecommendations,
-  humanReviewStatusBadgeVariant,
-  recommendationBadgeVariant,
-  reports,
-} from "@/lib/mock-reports";
+import type { EvaluationDetail } from "@/server/data/evaluations";
 
-const completionStatuses = ["Completed", "Incomplete"] as const;
+const completionStatuses = ["COMPLETED", "INCOMPLETE"] as const;
 
-const reportRows = reports.map((report) => {
-  const interview = interviews.find((entry) => entry.id === report.interviewId);
-  return {
-    report,
-    candidate: interview?.candidate ?? "Unknown candidate",
-    job: interview?.job ?? "Unknown role",
-    uid: interview?.uid ?? "—",
-  };
-});
+const aiRecommendations = [
+  "STRONGLY_RECOMMENDED_FOR_HUMAN_REVIEW",
+  "RECOMMENDED_FOR_HUMAN_REVIEW",
+  "ADDITIONAL_REVIEW_REQUIRED",
+  "INSUFFICIENT_EVIDENCE",
+  "INTERVIEW_INCOMPLETE",
+] as const;
 
-export function ReportsListView() {
-  const [isLoading, setIsLoading] = useState(true);
+const recommendationBadgeVariant: Record<string, "success" | "warning" | "neutral" | "dark"> = {
+  STRONGLY_RECOMMENDED_FOR_HUMAN_REVIEW: "success",
+  RECOMMENDED_FOR_HUMAN_REVIEW: "success",
+  ADDITIONAL_REVIEW_REQUIRED: "warning",
+  INSUFFICIENT_EVIDENCE: "neutral",
+  INTERVIEW_INCOMPLETE: "dark",
+};
+
+const humanReviewStatusBadgeVariant: Record<string, "success" | "warning" | "neutral" | "dark"> = {
+  PENDING_REVIEW: "neutral",
+  IN_REVIEW: "warning",
+  REVIEWED: "success",
+};
+
+const recommendationDisplay: Record<string, string> = {
+  STRONGLY_RECOMMENDED_FOR_HUMAN_REVIEW: "Strongly Recommended",
+  RECOMMENDED_FOR_HUMAN_REVIEW: "Recommended",
+  ADDITIONAL_REVIEW_REQUIRED: "Additional Review",
+  INSUFFICIENT_EVIDENCE: "Insufficient Evidence",
+  INTERVIEW_INCOMPLETE: "Incomplete Interview",
+};
+
+interface ReportsListViewProps {
+  evaluations: EvaluationDetail[];
+}
+
+export function ReportsListView({ evaluations }: ReportsListViewProps) {
   const [search, setSearch] = useState("");
   const [jobFilter, setJobFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [recommendationFilter, setRecommendationFilter] = useState("All");
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
+  const uniqueJobs = useMemo(() => {
+    const jobs = new Set(evaluations.map((e) => e.jobTitle));
+    return Array.from(jobs).sort();
+  }, [evaluations]);
 
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return reportRows.filter((row) => {
+    return evaluations.filter((evaluation) => {
       const matchesSearch =
         query.length === 0 ||
-        row.candidate.toLowerCase().includes(query) ||
-        row.uid.toLowerCase().includes(query);
-      const matchesJob = jobFilter === "All" || row.job === jobFilter;
-      const matchesStatus = statusFilter === "All" || row.report.completionStatus === statusFilter;
+        evaluation.candidateName.toLowerCase().includes(query);
+      const matchesJob = jobFilter === "All" || evaluation.jobTitle === jobFilter;
+      const matchesStatus = statusFilter === "All" || evaluation.completionStatus === statusFilter;
       const matchesRecommendation =
-        recommendationFilter === "All" || row.report.aiRecommendation === recommendationFilter;
+        recommendationFilter === "All" || evaluation.aiRecommendation === recommendationFilter;
       return matchesSearch && matchesJob && matchesStatus && matchesRecommendation;
     });
-  }, [search, jobFilter, statusFilter, recommendationFilter]);
+  }, [search, jobFilter, statusFilter, recommendationFilter, evaluations]);
 
   const hasFilters =
     search.trim().length > 0 ||
@@ -82,7 +97,7 @@ export function ReportsListView() {
           <Input
             id="report-search"
             type="search"
-            placeholder="Search by candidate or interview UID..."
+            placeholder="Search by candidate name..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="sm:max-w-sm"
@@ -94,16 +109,16 @@ export function ReportsListView() {
               </label>
               <Select id="job-filter" value={jobFilter} onChange={(event) => setJobFilter(event.target.value)}>
                 <option value="All">All jobs</option>
-                {jobs.map((job) => (
-                  <option key={job.id} value={job.title}>
-                    {job.title}
+                {uniqueJobs.map((job) => (
+                  <option key={job} value={job}>
+                    {job}
                   </option>
                 ))}
               </Select>
             </div>
             <div>
               <label htmlFor="status-filter" className="sr-only">
-                Filter by interview status
+                Filter by completion status
               </label>
               <Select
                 id="status-filter"
@@ -130,7 +145,7 @@ export function ReportsListView() {
                 <option value="All">All recommendations</option>
                 {aiRecommendations.map((recommendation) => (
                   <option key={recommendation} value={recommendation}>
-                    {recommendation}
+                    {recommendationDisplay[recommendation]}
                   </option>
                 ))}
               </Select>
@@ -138,19 +153,13 @@ export function ReportsListView() {
           </div>
         </div>
 
-        {isLoading ? (
-          <div className="flex flex-col gap-3 p-6">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <Skeleton key={index} className="h-12 w-full" />
-            ))}
-          </div>
-        ) : filteredRows.length === 0 ? (
+        {filteredRows.length === 0 ? (
           <EmptyState
-            title={hasFilters ? "No reports match your filters" : "No reports yet"}
+            title={hasFilters ? "No evaluations match your filters" : "No evaluations yet"}
             description={
               hasFilters
                 ? "Try adjusting your search or filters to find what you're looking for."
-                : "Reports appear here once a scheduled interview has been completed."
+                : "Evaluations appear here once interviews are completed and analyzed."
             }
             action={
               hasFilters ? (
@@ -167,43 +176,45 @@ export function ReportsListView() {
                 <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
                   <th className="px-6 py-3 font-medium">Candidate</th>
                   <th className="px-6 py-3 font-medium">Job Role</th>
-                  <th className="px-6 py-3 font-medium">Interview UID</th>
                   <th className="px-6 py-3 font-medium">Completion Date</th>
-                  <th className="px-6 py-3 font-medium">Evidence Score</th>
+                  <th className="px-6 py-3 font-medium">Overall Score</th>
                   <th className="px-6 py-3 font-medium">Recommendation</th>
-                  <th className="px-6 py-3 font-medium">Human Review</th>
+                  <th className="px-6 py-3 font-medium">Review Status</th>
                   <th className="px-6 py-3 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredRows.map(({ report, candidate, job, uid }) => (
-                  <tr key={report.id} className="border-b border-border last:border-0 hover:bg-surface-muted">
-                    <td className="px-6 py-4 font-medium text-foreground">{candidate}</td>
-                    <td className="px-6 py-4 text-muted">{job}</td>
-                    <td className="px-6 py-4 font-mono text-xs text-muted">{uid}</td>
-                    <td className="px-6 py-4 text-muted">{report.completionDate}</td>
+                {filteredRows.map((evaluation) => (
+                  <tr key={evaluation.id} className="border-b border-border last:border-0 hover:bg-surface-muted">
+                    <td className="px-6 py-4 font-medium text-foreground">{evaluation.candidateName}</td>
+                    <td className="px-6 py-4 text-muted">{evaluation.jobTitle}</td>
                     <td className="px-6 py-4 text-muted">
-                      {report.overallScore !== null ? (
+                      {evaluation.interview.completedAt
+                        ? new Date(evaluation.interview.completedAt).toLocaleDateString()
+                        : "—"}
+                    </td>
+                    <td className="px-6 py-4 text-muted">
+                      {evaluation.overallScore !== null ? (
                         <span className="font-semibold text-foreground">
-                          {report.overallScore.toFixed(1)} / 10
+                          {evaluation.overallScore.toFixed(1)} / 10
                         </span>
                       ) : (
-                        <Badge variant="neutral">Insufficient Evidence</Badge>
+                        <Badge variant="neutral">No score</Badge>
                       )}
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant={recommendationBadgeVariant[report.aiRecommendation]}>
-                        {report.aiRecommendation}
+                      <Badge variant={recommendationBadgeVariant[evaluation.aiRecommendation]}>
+                        {recommendationDisplay[evaluation.aiRecommendation]}
                       </Badge>
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant={humanReviewStatusBadgeVariant[report.humanReviewStatus]}>
-                        {report.humanReviewStatus}
+                      <Badge variant={humanReviewStatusBadgeVariant[evaluation.humanReviewStatus]}>
+                        {evaluation.humanReviewStatus}
                       </Badge>
                     </td>
                     <td className="px-6 py-4">
                       <Link
-                        href={`/dashboard/reports/${report.id}`}
+                        href={`/dashboard/reports/${evaluation.interviewId}`}
                         className="text-sm font-medium text-brand-600 hover:underline"
                       >
                         View report

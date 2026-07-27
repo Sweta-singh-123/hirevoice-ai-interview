@@ -299,8 +299,22 @@ export async function endInterviewSession(
       metadata: { totalQuestions, answeredCount },
     });
 
+    // Queue evaluation asynchronously (fire-and-forget)
+    // Note: In production, this should use a durable queue (e.g., Vercel Queues)
+    // For now, we trigger synchronously but handle errors gracefully
+    queueInterviewEvaluationAsync(interviewId).catch((err) => {
+      console.error("[interview-session] Failed to queue evaluation:", err);
+      // Non-blocking failure — interview completion succeeds even if evaluation queuing fails
+    });
+
     return { ok: true, data: undefined };
   } catch (error) {
     return toActionError(error);
   }
+}
+
+// Fire-and-forget async evaluation trigger
+async function queueInterviewEvaluationAsync(interviewId: string): Promise<void> {
+  const { queueInterviewEvaluation } = await import("./evaluation");
+  await queueInterviewEvaluation(interviewId);
 }

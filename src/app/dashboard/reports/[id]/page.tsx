@@ -3,8 +3,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ReportDetailClient } from "@/components/reports/ReportDetailClient";
-import { candidates, interviews, jobs } from "@/lib/mock-data";
-import { getReportById } from "@/lib/mock-reports";
+import { getEvaluationForInterview } from "@/server/data/evaluations";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -12,9 +11,6 @@ export const metadata: Metadata = {
   description: "Detailed AI evidence report for a completed interview.",
 };
 
-// Currently reads static mock data (see known gaps in the hardening
-// report), but forced dynamic now so this page never gets frozen into a
-// stale build-time snapshot once it's wired to live report data.
 export const dynamic = "force-dynamic";
 
 type PageProps = {
@@ -23,12 +19,9 @@ type PageProps = {
 
 export default async function ReportDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const report = getReportById(id);
-  const interview = report ? interviews.find((entry) => entry.id === report.interviewId) : undefined;
-  const candidate = report ? candidates.find((entry) => entry.id === report.candidateId) : undefined;
-  const job = report ? jobs.find((entry) => entry.id === report.jobId) : undefined;
+  const evaluation = await getEvaluationForInterview(id);
 
-  if (!report || !interview || !candidate || !job) {
+  if (!evaluation) {
     return (
       <div className="flex flex-1 items-center justify-center py-16">
         <Card className="w-full max-w-md bg-white text-center">
@@ -52,7 +45,7 @@ export default async function ReportDetailPage({ params }: PageProps) {
       >
         ← Back to Reports
       </Link>
-      <ReportDetailClient report={report} interview={interview} candidate={candidate} job={job} />
+      <ReportDetailClient evaluation={evaluation} />
     </div>
   );
 }
