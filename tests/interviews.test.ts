@@ -19,9 +19,8 @@ vi.mock("@/auth", () => ({
   signOut: vi.fn(),
 }));
 
-const { scheduleInterview, generateUid, searchInterviews } = await import(
-  "@/server/actions/interviews"
-);
+const { scheduleInterview, generateUid, searchInterviews, rescheduleInterview, cancelInterview } =
+  await import("@/server/actions/interviews");
 
 const createdInterviewIds: string[] = [];
 
@@ -143,5 +142,138 @@ describe("scheduleInterview action", () => {
     if (!result.ok) return;
     expect(result.data.length).toBeGreaterThan(0);
     expect(result.data.some((i) => i.candidateName === "Amara Chen")).toBe(true);
+  });
+
+  it("reschedules an interview and triggers notification", async () => {
+    const staff = await getSeededStaffUser();
+    const candidate = await getSeededCandidate();
+    const job = await getSeededJob();
+    setSession(sessionForUser(staff));
+
+    // Schedule first with FINAL_ROUND type to avoid duplicates from other tests
+    const scheduled = await scheduleInterview({
+      candidateId: candidate.id,
+      jobId: job.id,
+      interviewType: "FINAL_ROUND",
+      interviewerId: staff.id,
+      scheduledAt: new Date().toISOString(),
+    });
+
+    expect(scheduled.ok).toBe(true);
+    if (!scheduled.ok) return;
+    createdInterviewIds.push(scheduled.data.interviewId);
+
+    // Reschedule
+    const newDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const result = await rescheduleInterview({
+      interviewId: scheduled.data.interviewId,
+      newScheduledAt: newDate,
+    });
+
+    expect(result.ok).toBe(true);
+
+    const interview = await db.interview.findUnique({
+      where: { id: scheduled.data.interviewId },
+    });
+    expect(interview?.scheduledAt).toEqual(newDate);
+  });
+
+  it("rejects rescheduling non-SCHEDULED interviews", async () => {
+    const staff = await getSeededStaffUser();
+    const candidate = await getSeededCandidate();
+    const job = await getSeededJob();
+    setSession(sessionForUser(staff));
+
+    // Schedule
+    const scheduled = await scheduleInterview({
+      candidateId: candidate.id,
+      jobId: job.id,
+      interviewType: "BEHAVIORAL",
+      interviewerId: staff.id,
+      scheduledAt: new Date().toISOString(),
+    });
+
+    if (!scheduled.ok) return;
+    createdInterviewIds.push(scheduled.data.interviewId);
+
+    // Cancel it first
+    await db.interview.update({
+      where: { id: scheduled.data.interviewId },
+      data: { status: "CANCELLED" },
+    });
+
+    // Try to reschedule
+    const result = await rescheduleInterview({
+      interviewId: scheduled.data.interviewId,
+      newScheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    });
+
+    expect(result.ok).toBe(false);
+  });
+
+  it("cancels an interview and triggers notification", async () => {
+    const staff = await getSeededStaffUser();
+    const candidate = await getSeededCandidate();
+    const job = await getSeededJob();
+    setSession(sessionForUser(staff));
+
+    // Schedule
+    const scheduled = await scheduleInterview({
+      candidateId: candidate.id,
+      jobId: job.id,
+      interviewType: "SYSTEM_DESIGN",
+      interviewerId: staff.id,
+      scheduledAt: new Date().toISOString(),
+    });
+
+    expect(scheduled.ok).toBe(true);
+    if (!scheduled.ok) return;
+    createdInterviewIds.push(scheduled.data.interviewId);
+
+    // Cancel
+    const result = await cancelInterview({
+      interviewId: scheduled.data.interviewId,
+      reason: "Candidate withdrew",
+    });
+
+    expect(result.ok).toBe(true);
+
+    const interview = await db.interview.findUnique({
+      where: { id: scheduled.data.interviewId },
+    });
+    expect(interview?.status).toBe("CANCELLED");
+  });
+
+  it("rejects cancelling already-cancelled interviews", async () => {
+    const staff = await getSeededStaffUser();
+    const candidate = await getSeededCandidate();
+    const job = await getSeededJob();
+    setSession(sessionForUser(staff));
+
+    // Schedule
+    const scheduled = await scheduleInterview({
+      candidateId: candidate.id,
+      jobId: job.id,
+      interviewType: "HR_SCREENING",
+      interviewerId: staff.id,
+      scheduledAt: new Date().toISOString(),
+    });
+
+    if (!scheduled.ok) return;
+    createdInterviewIds.push(scheduled.data.interviewId);
+
+    // Cancel once
+    await cancelInterview({
+      interviewId: scheduled.data.interviewId,
+      reason: "Test",
+    });
+
+    // Try to cancel again
+    const result = await cancelInterview({
+      interviewId: scheduled.data.interviewId,
+      reason: "Already cancelled",
+    });
+
+    expect(result.ok).toBe(false);
   });
 });

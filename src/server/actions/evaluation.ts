@@ -343,6 +343,26 @@ export async function retryInterviewEvaluation(
 
     return { ok: true, data: { evaluationId } };
   } catch (error) {
+    // Notify recruiter of evaluation retry failure (fire-and-forget)
+    const evaluation = await db.evaluation.findFirst({
+      where: { id: evaluationId },
+      include: { interview: { include: { application: { include: { candidate: true } } } } },
+    }).catch(() => null);
+
+    if (evaluation?.interview?.interviewerId) {
+      try {
+        await notifyEvaluationFailed(
+          evaluation.interview.organizationId,
+          evaluation.interview.interviewerId,
+          evaluation.interview.id,
+          evaluation.interview.application.candidate.fullName,
+          error instanceof Error ? error.message : "Unknown error",
+        );
+      } catch (notifError) {
+        console.error("[Evaluation] Failed to send retry failure notification:", notifError);
+      }
+    }
+
     return toActionError(error);
   }
 }

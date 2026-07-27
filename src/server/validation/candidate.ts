@@ -13,3 +13,14 @@ export const addCandidateSchema = z.object({
 });
 
 export type AddCandidateInput = z.infer<typeof addCandidateSchema>;
+
+export const updateApplicationStageSchema = z.object({
+  applicationId: z.string().uuid({ message: "Valid application ID required." }),
+  newStage: z.enum(["APPLIED", "SCREENING", "INTERVIEW", "OFFER", "HIRED", "REJECTED"], {
+    message: "Valid stage required.",
+  }),
+  notifyCandidate: z.boolean().default(false),
+  candidateMessage: z.string().trim().optional(),
+});
+
+export type UpdateApplicationStageInput = z.infer<typeof updateApplicationStageSchema>;

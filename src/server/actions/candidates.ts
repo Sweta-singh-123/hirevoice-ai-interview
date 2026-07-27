@@ -7,7 +7,8 @@ import { requireOrgSession } from "@/server/permissions";
 import { PERMISSIONS } from "@/server/permission-map";
 import { toActionError, type ActionResult } from "@/server/action-result";
 import { RecordNotFoundError } from "@/server/org-scope";
-import { addCandidateSchema } from "@/server/validation/candidate";
+import { addCandidateSchema, updateApplicationStageSchema } from "@/server/validation/candidate";
+import { notifyStatusUpdated } from "@/server/notifications/notification-helpers";
 
 export async function addCandidate(
   input: unknown,
@@ -149,6 +150,88 @@ export async function getCandidateDetails(candidateId: string): Promise<
         })),
       },
     };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+export async function updateApplicationStage(
+  input: unknown,
+): Promise<ActionResult<{ applicationId: string }>> {
+  try {
+    const { session, organizationId } = await requireOrgSession(PERMISSIONS.CANDIDATE_CREATE);
+
+    const parsed = updateApplicationStageSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid stage update." };
+    }
+    const { applicationId, newStage, notifyCandidate, candidateMessage } = parsed.data;
+    const correlationId = randomUUID();
+
+    // Verify application exists and belongs to this organization
+    const application = await db.candidateJobApplication.findFirst({
+      where: { id: applicationId, candidate: { organizationId }, job: { organizationId } },
+      include: { candidate: true, job: true },
+    });
+
+    if (!application) {
+      throw new RecordNotFoundError("application");
+    }
+
+    if (application.stage === newStage) {
+      return { ok: false, error: "Application is already at this stage." };
+    }
+
+    // Only notify candidate for certain stage transitions
+    const candidateVisibleStages = ["OFFER", "HIRED", "REJECTED"];
+    const shouldNotify = notifyCandidate && candidateVisibleStages.includes(newStage);
+
+    // Update stage in transaction
+    await db.$transaction(async (tx) => {
+      await tx.candidateJobApplication.update({
+        where: { id: applicationId },
+        data: { stage: newStage },
+      });
+
+      await writeAuditLog(tx, {
+        organizationId,
+        actorId: session.user.id,
+        action: "application.stage.update",
+        entityType: "CandidateJobApplication",
+        entityId: applicationId,
+        newValue: { stage: newStage, notifyCandidate: shouldNotify },
+        correlationId,
+      });
+    });
+
+    // Send candidate notification if requested and appropriate (fire-and-forget)
+    if (shouldNotify) {
+      try {
+        const stageLabels: Record<string, string> = {
+          OFFER: "Congratulations! You've received an offer",
+          HIRED: "Welcome to the team! You've been hired",
+          REJECTED: "Thank you for your interest in this role",
+        };
+
+        const statusLabel = stageLabels[newStage] || newStage;
+
+        await notifyStatusUpdated(
+          organizationId,
+          application.candidate.id,
+          statusLabel,
+        );
+
+        // Send email if explicit message provided or standard message for stage
+        if (candidateMessage) {
+          // In a real system, would send email here
+          console.log(`[Candidates] Would send email to ${application.candidate.email}: ${candidateMessage}`);
+        }
+      } catch (notifError) {
+        console.error("[Candidates] Failed to send status notification:", notifError);
+      }
+    }
+
+    return { ok: true, data: { applicationId } };
   } catch (error) {
     return toActionError(error);
   }
