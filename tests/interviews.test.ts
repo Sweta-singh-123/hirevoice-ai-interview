@@ -61,7 +61,7 @@ describe("scheduleInterview action", () => {
     const result = await scheduleInterview({
       candidateId: candidate.id,
       jobId: job.id,
-      interviewType: "TECHNICAL",
+      interviewType: "BEHAVIORAL",
       interviewerId: staff.id,
       scheduledAt: new Date().toISOString(),
     });
@@ -73,7 +73,7 @@ describe("scheduleInterview action", () => {
     const interview = await db.interview.findUniqueOrThrow({
       where: { id: result.data.interviewId },
     });
-    expect(interview.type).toBe("TECHNICAL");
+    expect(interview.type).toBe("BEHAVIORAL");
 
     const auditEntry = await db.auditLog.findFirst({
       where: { action: "interview.schedule", entityId: result.data.interviewId },
@@ -90,7 +90,7 @@ describe("scheduleInterview action", () => {
     const scheduled = await scheduleInterview({
       candidateId: candidate.id,
       jobId: job.id,
-      interviewType: "BEHAVIORAL",
+      interviewType: "HR_SCREENING",
       interviewerId: staff.id,
       scheduledAt: new Date().toISOString(),
     });

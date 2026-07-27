@@ -12,7 +12,7 @@ export const notificationTemplates = {
   },
 
   INTERVIEW_RESCHEDULED: {
-    getTitle: (jobTitle: string) => `Interview rescheduled`,
+    getTitle: () => `Interview rescheduled`,
     getMessage: (jobTitle: string, newTime: string, duration: number) =>
       `Your ${jobTitle} interview has been rescheduled to ${newTime} (${duration} minutes).`,
   },
@@ -24,7 +24,7 @@ export const notificationTemplates = {
   },
 
   INTERVIEW_CANCELLED: {
-    getTitle: (jobTitle: string) => `Interview cancelled`,
+    getTitle: () => `Interview cancelled`,
     getMessage: (jobTitle: string) =>
       `Your ${jobTitle} interview has been cancelled. Please contact the recruiter for more information.`,
   },
@@ -42,21 +42,21 @@ export const notificationTemplates = {
   },
 
   NEXT_ROUND_INVITATION: {
-    getTitle: (jobTitle: string) => `Invited to next round`,
+    getTitle: () => `Invited to next round`,
     getMessage: (jobTitle: string) =>
       `Congratulations! You've been selected to advance in the ${jobTitle} interview process.`,
   },
 
   // STAFF NOTIFICATIONS
   CANDIDATE_STARTED_INTERVIEW: {
-    getTitle: (candidateName: string, jobTitle: string) =>
+    getTitle: (candidateName: string) =>
       `${candidateName} started interview`,
     getMessage: (candidateName: string, jobTitle: string) =>
       `${candidateName} has started their ${jobTitle} interview.`,
   },
 
   CANDIDATE_COMPLETED_INTERVIEW: {
-    getTitle: (candidateName: string, jobTitle: string) =>
+    getTitle: (candidateName: string) =>
       `${candidateName} completed interview`,
     getMessage: (candidateName: string, jobTitle: string) =>
       `${candidateName} has completed their ${jobTitle} interview. Review and evaluation are pending.`,
@@ -75,19 +75,19 @@ export const notificationTemplates = {
   },
 
   CANDIDATE_REQUIRES_REVIEW: {
-    getTitle: (candidateName: string) => `Manual review needed`,
+    getTitle: () => `Manual review needed`,
     getMessage: (candidateName: string) =>
       `${candidateName}'s interview requires manual review due to incomplete data.`,
   },
 
   INTERVIEW_EXPIRED: {
-    getTitle: (candidateName: string) => `Interview expired`,
+    getTitle: () => `Interview expired`,
     getMessage: (candidateName: string) =>
       `${candidateName}'s interview session has expired without completion.`,
   },
 
   EMAIL_DELIVERY_FAILED: {
-    getTitle: (recipientEmail: string) => `Email delivery failed`,
+    getTitle: () => `Email delivery failed`,
     getMessage: (recipientEmail: string, type: string) =>
       `Failed to send ${type} email to ${recipientEmail}. Please resend manually.`,
   },

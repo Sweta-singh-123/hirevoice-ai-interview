@@ -11,11 +11,6 @@ import { createCandidateNotification } from "./notification-service";
 import { notificationTemplates } from "./notification-templates";
 import { generateIdempotencyKey } from "./notification-helpers";
 
-const REMINDER_INTERVALS = {
-  DAY_BEFORE: { hours: 24, minutes: 0 },
-  HOUR_BEFORE: { hours: 1, minutes: 0 },
-} as const;
-
 /**
  * Generate reminder notifications for interviews starting soon.
  * Called by a scheduled cron job (ideally Vercel Cron or similar).

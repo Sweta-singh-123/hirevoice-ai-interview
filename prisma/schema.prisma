@@ -126,55 +126,55 @@ model Candidate {
 }
 
 model CandidateLoginChallenge {
-  id        String    @id @default(uuid())
+  id          String    @id @default(uuid())
   candidateId String
-  codeHash  String
-  expiresAt DateTime
-  attempts  Int       @default(0)
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  codeHash    String
+  expiresAt   DateTime
+  attempts    Int       @default(0)
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
 
   @@index([candidateId])
   @@index([expiresAt])
 }
 
 model CandidateSession {
-  id        String    @id @default(uuid())
+  id          String    @id @default(uuid())
   candidateId String
-  tokenHash String    @unique
-  expiresAt DateTime
-  revokedAt DateTime?
-  lastUsedAt DateTime @default(now())
-  updatedAt DateTime  @updatedAt
-  createdAt DateTime  @default(now())
-  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime  @default(now())
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
 
   @@index([candidateId])
   @@index([expiresAt])
 }
 
 model Notification {
-  id                  String                       @id @default(uuid())
-  organizationId      String
-  recipientType       NotificationRecipientType
+  id                   String                    @id @default(uuid())
+  organizationId       String
+  recipientType        NotificationRecipientType
   recipientCandidateId String?
-  recipientUserId     String?
-  type                NotificationType
-  title               String
-  message             String
-  actionUrl           String?
-  relatedInterviewId  String?
-  relatedCandidateId  String?
-  metadata            Json?
-  readAt              DateTime?
-  archivedAt          DateTime?
-  createdAt           DateTime                     @default(now())
-  updatedAt           DateTime                     @updatedAt
-  organization        Organization                @relation(fields: [organizationId], references: [id])
-  recipientCandidate  Candidate?                   @relation("NotificationCandidate", fields: [recipientCandidateId], references: [id], onDelete: Cascade)
-  recipientUser       User?                        @relation("NotificationUser", fields: [recipientUserId], references: [id], onDelete: Cascade)
-  relatedInterview    Interview?                   @relation(fields: [relatedInterviewId], references: [id], onDelete: SetNull)
+  recipientUserId      String?
+  type                 NotificationType
+  title                String
+  message              String
+  actionUrl            String?
+  relatedInterviewId   String?
+  relatedCandidateId   String?
+  metadata             Json?
+  readAt               DateTime?
+  archivedAt           DateTime?
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+  organization         Organization              @relation(fields: [organizationId], references: [id])
+  recipientCandidate   Candidate?                @relation("NotificationCandidate", fields: [recipientCandidateId], references: [id], onDelete: Cascade)
+  recipientUser        User?                     @relation("NotificationUser", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  relatedInterview     Interview?                @relation(fields: [relatedInterviewId], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
   @@index([recipientCandidateId])
@@ -345,18 +345,18 @@ model ConsentRecord {
 }
 
 model EmailLog {
-  id                 String    @id @default(uuid())
-  provider           String
-  template           String
-  recipient          String
-  status             EmailLogStatus @default(SENT)
-  providerMessageId  String?
-  interviewId        String?
-  candidateId        String?
-  errorCode          String?
-  errorMessage       String?
-  createdAt          DateTime  @default(now())
-  sentAt             DateTime?
+  id                String         @id @default(uuid())
+  provider          String
+  template          String
+  recipient         String
+  status            EmailLogStatus @default(SENT)
+  providerMessageId String?
+  interviewId       String?
+  candidateId       String?
+  errorCode         String?
+  errorMessage      String?
+  createdAt         DateTime       @default(now())
+  sentAt            DateTime?
 
   @@index([recipient])
   @@index([interviewId])

@@ -74,7 +74,7 @@ export async function notifyInterviewRescheduled(
 
   await createCandidateNotification(organizationId, candidateId, {
     type: "INTERVIEW_RESCHEDULED",
-    title: notificationTemplates.INTERVIEW_RESCHEDULED.getTitle(jobTitle),
+    title: notificationTemplates.INTERVIEW_RESCHEDULED.getTitle(),
     message: notificationTemplates.INTERVIEW_RESCHEDULED.getMessage(
       jobTitle,
       newTime,
@@ -97,7 +97,7 @@ export async function notifyInterviewCancelled(
 ): Promise<void> {
   await createCandidateNotification(organizationId, candidateId, {
     type: "INTERVIEW_CANCELLED",
-    title: notificationTemplates.INTERVIEW_CANCELLED.getTitle(jobTitle),
+    title: notificationTemplates.INTERVIEW_CANCELLED.getTitle(),
     message: notificationTemplates.INTERVIEW_CANCELLED.getMessage(jobTitle),
     actionUrl: `/candidate/interviews/${interviewId}`,
     relatedInterviewId: interviewId,
@@ -117,7 +117,7 @@ export async function notifyCandidateStartedInterview(
 ): Promise<void> {
   await createStaffNotification(organizationId, recruiterId, {
     type: "CANDIDATE_STARTED_INTERVIEW",
-    title: notificationTemplates.CANDIDATE_STARTED_INTERVIEW.getTitle(candidateName, jobTitle),
+    title: notificationTemplates.CANDIDATE_STARTED_INTERVIEW.getTitle(candidateName),
     message: notificationTemplates.CANDIDATE_STARTED_INTERVIEW.getMessage(
       candidateName,
       jobTitle,
@@ -140,10 +140,7 @@ export async function notifyCandidateCompletedInterview(
 ): Promise<void> {
   await createStaffNotification(organizationId, recruiterId, {
     type: "CANDIDATE_COMPLETED_INTERVIEW",
-    title: notificationTemplates.CANDIDATE_COMPLETED_INTERVIEW.getTitle(
-      candidateName,
-      jobTitle,
-    ),
+    title: notificationTemplates.CANDIDATE_COMPLETED_INTERVIEW.getTitle(candidateName),
     message: notificationTemplates.CANDIDATE_COMPLETED_INTERVIEW.getMessage(
       candidateName,
       jobTitle,

@@ -16,7 +16,6 @@ describe("Notification System", () => {
   describe("createCandidateNotification", () => {
     it("creates a notification for a candidate", async () => {
       const candidate = await getSeededCandidate();
-      const job = await getSeededJob();
 
       const notif = await createCandidateNotification(candidate.organizationId, candidate.id, {
         type: "INTERVIEW_ASSIGNED",
