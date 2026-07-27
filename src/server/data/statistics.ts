@@ -18,7 +18,7 @@ export type DashboardStatistics = {
 export async function getDashboardStatistics(jobId?: string): Promise<DashboardStatistics> {
   const { organizationId } = await requireOrgSession(PERMISSIONS.CANDIDATE_VIEW);
 
-  const baseWhere: any = {
+  const baseWhere: Record<string, unknown> = {
     job: { organizationId },
   };
 

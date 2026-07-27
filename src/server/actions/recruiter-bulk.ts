@@ -1,4 +1,4 @@
-import "server-only";
+"use server";
 
 import { randomUUID } from "crypto";
 import { z } from "zod";
@@ -316,7 +316,7 @@ export async function exportCandidatesCSV(input: unknown): Promise<
     }
 
     // Get candidates to export
-    const where: any = { jobId, job: { organizationId } };
+    const where: Record<string, unknown> = { jobId, job: { organizationId } };
     if (candidateIds?.length) {
       where.candidateId = { in: candidateIds };
     }

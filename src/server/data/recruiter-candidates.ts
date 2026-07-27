@@ -59,7 +59,7 @@ export async function getRecruiterCandidatesForJob(jobId: string, options?: {
   const searchQuery = options?.search?.toLowerCase() || "";
 
   // Build where clause with filters
-  const whereClause: any = {
+  const whereClause: Record<string, unknown> = {
     job: { id: jobId, organizationId },
   };
 
@@ -265,7 +265,7 @@ export async function rankCandidatesForJob(jobId: string) {
   evaluated.sort((a, b) => b.score - a.score);
 
   // Group by score for ties
-  const ranked: Array<{ rank: number; candidate: any; score: number }> = evaluated.map((app, index) => ({
+  const ranked: Array<{ rank: number; candidate: typeof applications[0]["candidate"]; score: number }> = evaluated.map((app, index) => ({
     rank: index + 1,
     candidate: app.candidate,
     score: app.score,
