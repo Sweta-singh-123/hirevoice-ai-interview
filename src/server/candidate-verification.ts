@@ -103,28 +103,15 @@ async function resolveActiveUidRecord(uid: string) {
     return null;
   }
 
-  // if (record.expiresAt < new Date()) {
-  //   console.log("[OTP DEBUG] Rejected: UID expired", {
-  //     uid: record.uid,
-  //     now: new Date().toISOString(),
-  //     expiresAt: record.expiresAt.toISOString(),
-  //   });
+  if (record.expiresAt < new Date()) {
+    console.log("[OTP DEBUG] Rejected: UID expired", {
+      uid: record.uid,
+      now: new Date().toISOString(),
+      expiresAt: record.expiresAt.toISOString(),
+    });
 
-  //   return null;
-  // }
-  const expiryEndOfDay = new Date(record.expiresAt);
-expiryEndOfDay.setUTCHours(23, 59, 59, 999);
-
-if (expiryEndOfDay < new Date()) {
-  console.log("[OTP DEBUG] Rejected: UID expired", {
-    uid: record.uid,
-    now: new Date().toISOString(),
-    expiresAt: record.expiresAt.toISOString(),
-    expiryEndOfDay: expiryEndOfDay.toISOString(),
-  });
-
-  return null;
-}
+    return null;
+  }
 
   if (record.usageStatus === "USED") {
     console.log("[OTP DEBUG] Rejected: UID already used", {

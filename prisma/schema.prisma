@@ -114,10 +114,41 @@ model Candidate {
   interviewSessions  InterviewSession[]
   recruiterNotes     RecruiterNote[]
   invitationTokens   CandidateInvitationToken[]
+  loginChallenges    CandidateLoginChallenge[]
+  sessions           CandidateSession[]
 
   @@unique([organizationId, email])
   @@index([email])
   @@index([organizationId])
+}
+
+model CandidateLoginChallenge {
+  id        String    @id @default(uuid())
+  candidateId String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+  @@index([expiresAt])
+}
+
+model CandidateSession {
+  id        String    @id @default(uuid())
+  candidateId String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  lastUsedAt DateTime @default(now())
+  updatedAt DateTime  @updatedAt
+  createdAt DateTime  @default(now())
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+  @@index([expiresAt])
 }
 
 model CandidateJobApplication {
