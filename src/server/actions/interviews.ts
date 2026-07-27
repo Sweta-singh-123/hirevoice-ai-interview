@@ -12,6 +12,7 @@ import { scheduleInterviewSchema, searchInterviewsSchema } from "@/server/valida
 import { createInvitationToken } from "@/server/email/invitation-token";
 import { getEmailService } from "@/server/email/email-service";
 import { logEmailSend } from "@/server/email/email-log";
+import { notifyInterviewAssigned } from "@/server/notifications/notification-helpers";
 
 const DEFAULT_UID_VALIDITY_DAYS = 7;
 
@@ -187,7 +188,22 @@ export async function scheduleInterview(
           candidateId: candidate.id,
         });
 
-        console.log("[Interview] Invitation email sent", {
+        // Send in-app notification
+        try {
+          await notifyInterviewAssigned(
+            organizationId,
+            candidate.id,
+            interview.id,
+            job?.title || "Interview",
+            data.scheduledAt,
+            data.durationMinutes,
+          );
+        } catch (notifError) {
+          console.error("[Interview] Failed to send notification:", notifError);
+          // Don't fail the flow if notification fails
+        }
+
+        console.log("[Interview] Invitation sent", {
           interviewId: interview.id,
           candidateEmail: candidate.email,
           emailStatus: emailResult.ok ? "success" : emailResult.error,

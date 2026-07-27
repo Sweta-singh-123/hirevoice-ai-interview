@@ -1,0 +1,213 @@
+/**
+ * Helper functions for notification creation.
+ */
+
+import "server-only";
+
+import { createCandidateNotification, createStaffNotification } from "./notification-service";
+import { notificationTemplates } from "./notification-templates";
+import type { NotificationType } from "@/generated/prisma/client";
+
+/**
+ * Generate an idempotency key for an event.
+ * Prevents duplicate notifications from retries.
+ */
+export function generateIdempotencyKey(
+  eventType: NotificationType,
+  resourceId: string,
+  recipientId: string,
+): string {
+  return `${eventType}:${resourceId}:${recipientId}`;
+}
+
+/**
+ * Notify candidate of interview assignment.
+ */
+export async function notifyInterviewAssigned(
+  organizationId: string,
+  candidateId: string,
+  interviewId: string,
+  jobTitle: string,
+  scheduledAt: Date,
+  durationMinutes: number,
+): Promise<void> {
+  const scheduledTime = new Date(scheduledAt).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  await createCandidateNotification(organizationId, candidateId, {
+    type: "INTERVIEW_ASSIGNED",
+    title: notificationTemplates.INTERVIEW_ASSIGNED.getTitle(jobTitle),
+    message: notificationTemplates.INTERVIEW_ASSIGNED.getMessage(
+      jobTitle,
+      scheduledTime,
+      durationMinutes,
+    ),
+    actionUrl: `/candidate/interviews/${interviewId}`,
+    relatedInterviewId: interviewId,
+    idempotencyKey: generateIdempotencyKey("INTERVIEW_ASSIGNED", interviewId, candidateId),
+  });
+}
+
+/**
+ * Notify candidate of interview reschedule.
+ */
+export async function notifyInterviewRescheduled(
+  organizationId: string,
+  candidateId: string,
+  interviewId: string,
+  jobTitle: string,
+  newScheduledAt: Date,
+  durationMinutes: number,
+): Promise<void> {
+  const newTime = new Date(newScheduledAt).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  await createCandidateNotification(organizationId, candidateId, {
+    type: "INTERVIEW_RESCHEDULED",
+    title: notificationTemplates.INTERVIEW_RESCHEDULED.getTitle(jobTitle),
+    message: notificationTemplates.INTERVIEW_RESCHEDULED.getMessage(
+      jobTitle,
+      newTime,
+      durationMinutes,
+    ),
+    actionUrl: `/candidate/interviews/${interviewId}`,
+    relatedInterviewId: interviewId,
+    idempotencyKey: generateIdempotencyKey("INTERVIEW_RESCHEDULED", interviewId, candidateId),
+  });
+}
+
+/**
+ * Notify candidate of interview cancellation.
+ */
+export async function notifyInterviewCancelled(
+  organizationId: string,
+  candidateId: string,
+  interviewId: string,
+  jobTitle: string,
+): Promise<void> {
+  await createCandidateNotification(organizationId, candidateId, {
+    type: "INTERVIEW_CANCELLED",
+    title: notificationTemplates.INTERVIEW_CANCELLED.getTitle(jobTitle),
+    message: notificationTemplates.INTERVIEW_CANCELLED.getMessage(jobTitle),
+    actionUrl: `/candidate/interviews/${interviewId}`,
+    relatedInterviewId: interviewId,
+    idempotencyKey: generateIdempotencyKey("INTERVIEW_CANCELLED", interviewId, candidateId),
+  });
+}
+
+/**
+ * Notify recruiter that candidate started interview.
+ */
+export async function notifyCandidateStartedInterview(
+  organizationId: string,
+  recruiterId: string,
+  interviewId: string,
+  candidateName: string,
+  jobTitle: string,
+): Promise<void> {
+  await createStaffNotification(organizationId, recruiterId, {
+    type: "CANDIDATE_STARTED_INTERVIEW",
+    title: notificationTemplates.CANDIDATE_STARTED_INTERVIEW.getTitle(candidateName, jobTitle),
+    message: notificationTemplates.CANDIDATE_STARTED_INTERVIEW.getMessage(
+      candidateName,
+      jobTitle,
+    ),
+    actionUrl: `/dashboard/reports/${interviewId}`,
+    relatedInterviewId: interviewId,
+    idempotencyKey: generateIdempotencyKey("CANDIDATE_STARTED_INTERVIEW", interviewId, recruiterId),
+  });
+}
+
+/**
+ * Notify recruiter that candidate completed interview.
+ */
+export async function notifyCandidateCompletedInterview(
+  organizationId: string,
+  recruiterId: string,
+  interviewId: string,
+  candidateName: string,
+  jobTitle: string,
+): Promise<void> {
+  await createStaffNotification(organizationId, recruiterId, {
+    type: "CANDIDATE_COMPLETED_INTERVIEW",
+    title: notificationTemplates.CANDIDATE_COMPLETED_INTERVIEW.getTitle(
+      candidateName,
+      jobTitle,
+    ),
+    message: notificationTemplates.CANDIDATE_COMPLETED_INTERVIEW.getMessage(
+      candidateName,
+      jobTitle,
+    ),
+    actionUrl: `/dashboard/reports/${interviewId}`,
+    relatedInterviewId: interviewId,
+    idempotencyKey: generateIdempotencyKey("CANDIDATE_COMPLETED_INTERVIEW", interviewId, recruiterId),
+  });
+}
+
+/**
+ * Notify recruiter of evaluation completion.
+ */
+export async function notifyEvaluationCompleted(
+  organizationId: string,
+  recruiterId: string,
+  interviewId: string,
+  candidateName: string,
+): Promise<void> {
+  await createStaffNotification(organizationId, recruiterId, {
+    type: "EVALUATION_COMPLETED",
+    title: notificationTemplates.EVALUATION_COMPLETED.getTitle(candidateName),
+    message: notificationTemplates.EVALUATION_COMPLETED.getMessage(candidateName),
+    actionUrl: `/dashboard/reports/${interviewId}`,
+    relatedInterviewId: interviewId,
+    idempotencyKey: generateIdempotencyKey("EVALUATION_COMPLETED", interviewId, recruiterId),
+  });
+}
+
+/**
+ * Notify recruiter of evaluation failure.
+ */
+export async function notifyEvaluationFailed(
+  organizationId: string,
+  recruiterId: string,
+  interviewId: string,
+  candidateName: string,
+  error: string,
+): Promise<void> {
+  await createStaffNotification(organizationId, recruiterId, {
+    type: "EVALUATION_FAILED",
+    title: notificationTemplates.EVALUATION_FAILED.getTitle(candidateName),
+    message: notificationTemplates.EVALUATION_FAILED.getMessage(candidateName, error),
+    actionUrl: `/dashboard/reports/${interviewId}`,
+    relatedInterviewId: interviewId,
+    metadata: { error },
+    idempotencyKey: generateIdempotencyKey("EVALUATION_FAILED", interviewId, recruiterId),
+  });
+}
+
+/**
+ * Notify candidate of status update.
+ */
+export async function notifyStatusUpdated(
+  organizationId: string,
+  candidateId: string,
+  statusLabel: string,
+): Promise<void> {
+  await createCandidateNotification(organizationId, candidateId, {
+    type: "STATUS_UPDATED",
+    title: notificationTemplates.STATUS_UPDATED.getTitle(statusLabel),
+    message: notificationTemplates.STATUS_UPDATED.getMessage(statusLabel),
+    actionUrl: `/candidate/dashboard`,
+    metadata: { statusLabel },
+    idempotencyKey: generateIdempotencyKey("STATUS_UPDATED", candidateId, candidateId),
+  });
+}
