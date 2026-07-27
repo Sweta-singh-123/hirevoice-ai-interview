@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { FormStatusBanner } from "@/components/dashboard/FormStatusBanner";
 import type { InterviewSessionContext } from "@/lib/interview-session";
 import { useAudioPlayback } from "@/lib/useAudioPlayback";
+import { RecordingInterface } from "./RecordingInterface";
 import { startInterviewSession, saveInterviewAnswer, endInterviewSession } from "@/server/actions/interview-session";
 
 type TranscriptEntry = { speaker: "AI" | "Candidate"; text: string };
@@ -43,6 +44,8 @@ export function RealSessionRoom({
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const [startedAt, setStartedAt] = useState<Date | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [recordedTranscript, setRecordedTranscript] = useState<string | null>(null);
+  const [useRecording, setUseRecording] = useState(false);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
 
   const currentQuestion = templateQuestions[currentQuestionIndex];
@@ -160,13 +163,22 @@ export function RealSessionRoom({
 
     setIsSubmittingAnswer(true);
 
+    // Use recorded transcript if available, otherwise use typed answer
+    const answerText = recordedTranscript || currentAnswer;
+    const inputMode = recordedTranscript ? ("VOICE" as const) : ("TYPED" as const);
+
+    if (!answerText.trim()) {
+      setIsSubmittingAnswer(false);
+      return;
+    }
+
     const result = await saveInterviewAnswer({
       interviewId,
       sessionId,
       questionId: currentQuestion.id,
       questionOrder: currentQuestionIndex,
-      answerText: currentAnswer,
-      inputMode: "TYPED",
+      answerText,
+      inputMode,
       startedAt: startedAt ?? new Date(),
       submittedAt: new Date(),
       durationSeconds: startedAt ? Math.floor((Date.now() - startedAt.getTime()) / 1000) : 0,
@@ -176,9 +188,11 @@ export function RealSessionRoom({
 
     if (result.ok) {
       // Add answer to transcript
-      setTranscript((t) => [...t, { speaker: "Candidate", text: currentAnswer }]);
+      setTranscript((t) => [...t, { speaker: "Candidate", text: answerText }]);
       setCurrentAnswer("");
+      setRecordedTranscript(null);
       setStartedAt(null);
+      setUseRecording(false);
 
       if (result.data.isComplete) {
         // All questions answered, mark as complete
@@ -396,25 +410,76 @@ export function RealSessionRoom({
             </div>
           )}
 
-          <Card className="bg-white">
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted">
-              Your answer
-            </label>
-            <textarea
-              value={currentAnswer}
-              onChange={(e) => handleAnswerChange(e.target.value)}
-              disabled={allDone}
-              className="min-h-24 w-full resize-none rounded border border-border bg-white p-3 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-brand-500"
-              placeholder="Type your answer here..."
-            />
-            <Button
-              className="mt-3 w-full"
-              disabled={allDone || isSubmittingAnswer}
-              onClick={handleNextQuestion}
-            >
-              {isSubmittingAnswer ? "Saving..." : allDone ? "Interview complete" : "Next question"}
-            </Button>
-          </Card>
+          {!useRecording ? (
+            <>
+              <Card className="bg-white">
+                <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted">
+                  Your answer
+                </label>
+                <textarea
+                  value={currentAnswer}
+                  onChange={(e) => handleAnswerChange(e.target.value)}
+                  disabled={allDone}
+                  className="min-h-24 w-full resize-none rounded border border-border bg-white p-3 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  placeholder="Type your answer here..."
+                />
+                <div className="mt-3 flex gap-2">
+                  <Button
+                    className="flex-1"
+                    disabled={allDone || isSubmittingAnswer || !currentAnswer.trim()}
+                    onClick={handleNextQuestion}
+                  >
+                    {isSubmittingAnswer ? "Saving..." : allDone ? "Interview complete" : "Next question"}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    className="flex-1"
+                    disabled={allDone}
+                    onClick={() => setUseRecording(true)}
+                  >
+                    Use Recording
+                  </Button>
+                </div>
+              </Card>
+            </>
+          ) : (
+            <>
+              <RecordingInterface
+                onTranscriptReady={(transcript) => {
+                  setRecordedTranscript(transcript);
+                }}
+                onRetry={() => {
+                  setRecordedTranscript(null);
+                }}
+                onError={(error) => {
+                  console.error("Recording error:", error);
+                }}
+                disabled={allDone}
+              />
+              <Card className="bg-white">
+                <div className="flex gap-2">
+                  <Button
+                    className="flex-1"
+                    disabled={allDone || isSubmittingAnswer || !recordedTranscript}
+                    onClick={handleNextQuestion}
+                  >
+                    {isSubmittingAnswer ? "Saving..." : "Submit Answer"}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    className="flex-1"
+                    disabled={allDone}
+                    onClick={() => {
+                      setUseRecording(false);
+                      setRecordedTranscript(null);
+                    }}
+                  >
+                    Use Text
+                  </Button>
+                </div>
+              </Card>
+            </>
+          )}
         </div>
 
         <Card className="flex w-full flex-col bg-white lg:w-96">
