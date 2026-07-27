@@ -67,6 +67,47 @@ export async function scheduleInterview(
     }
 
     const interview = await db.$transaction(async (tx) => {
+      // Get or create default AI agent for this organization
+      let agent = await tx.interviewAgent.findFirst({
+        where: {
+          organizationId,
+          name: "Default AI Agent",
+        },
+        include: { AgentVoiceConfig: true },
+      });
+
+      if (!agent) {
+        const newAgent = await tx.interviewAgent.create({
+          data: {
+            organizationId,
+            name: "Default AI Agent",
+            description: "Default AI interviewer for voice interviews",
+            AgentVoiceConfig: {
+              create: {
+                provider: "MOCK",
+                model: "default",
+                language: data.language || "en",
+                speaker: "default",
+              },
+            },
+          },
+          include: { AgentVoiceConfig: true },
+        });
+        agent = newAgent;
+      } else if (!agent.AgentVoiceConfig) {
+        // If agent doesn't have voice config, create one
+        const voiceConfig = await tx.agentVoiceConfig.create({
+          data: {
+            agentId: agent.id,
+            provider: "MOCK",
+            model: "default",
+            language: data.language || "en",
+            speaker: "default",
+          },
+        });
+        agent.AgentVoiceConfig = voiceConfig;
+      }
+
       const created = await tx.interview.create({
         data: {
           organizationId,
@@ -82,6 +123,7 @@ export async function scheduleInterview(
           instructions: data.instructions,
           recordingEnabled: data.recordingEnabled,
           interviewerId: data.interviewerId,
+          agentId: agent!.id,
         },
       });
 
