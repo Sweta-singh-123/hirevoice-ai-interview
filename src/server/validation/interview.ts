@@ -25,3 +25,17 @@ export const searchInterviewsSchema = z.object({
 });
 
 export type SearchInterviewsInput = z.infer<typeof searchInterviewsSchema>;
+
+export const saveInterviewAnswerSchema = z.object({
+  interviewId: z.string().uuid(),
+  sessionId: z.string().uuid(),
+  questionId: z.string().uuid(),
+  questionOrder: z.number().int().nonnegative(),
+  answerText: z.string().trim(),
+  inputMode: z.enum(["TYPED", "VOICE"]).optional(),
+  startedAt: z.coerce.date(),
+  submittedAt: z.coerce.date(),
+  durationSeconds: z.number().int().nonnegative().optional(),
+});
+
+export type SaveInterviewAnswerInput = z.infer<typeof saveInterviewAnswerSchema>;

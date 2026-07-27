@@ -3,9 +3,17 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { InterviewDetailClient } from "@/components/interviews/InterviewDetailClient";
-import { candidates, interviews, jobs } from "@/lib/mock-data";
+import { db } from "@/server/db";
+import { requireOrgSession } from "@/server/permissions";
+import { PERMISSIONS } from "@/server/permission-map";
 import { getReportByInterviewId } from "@/lib/mock-reports";
 import { getInterviewTimeline } from "@/lib/timelines";
+import {
+  INTERVIEW_STATUS_MAP,
+  INTERVIEW_TYPE_MAP,
+  INVITATION_STATUS_MAP,
+  formatDisplayDate,
+} from "@/server/data/enum-maps";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -13,9 +21,6 @@ export const metadata: Metadata = {
   description: "Interview overview, schedule, and status.",
 };
 
-// Currently reads static mock data (see known gaps in the hardening
-// report), but forced dynamic now so this page never gets frozen into a
-// stale build-time snapshot once it's wired to live, per-interview data.
 export const dynamic = "force-dynamic";
 
 type PageProps = {
@@ -24,11 +29,30 @@ type PageProps = {
 
 export default async function InterviewDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const interview = interviews.find((entry) => entry.id === id);
-  const candidate = interview ? candidates.find((entry) => entry.id === interview.candidateId) : undefined;
-  const job = interview ? jobs.find((entry) => entry.id === interview.jobId) : undefined;
+  const { organizationId } = await requireOrgSession(PERMISSIONS.INTERVIEW_VIEW);
 
-  if (!interview || !candidate || !job) {
+  // Query the real database, scoped to the caller's organization
+  const interviewRow = await db.interview.findFirst({
+    where: { id, organizationId, deletedAt: null },
+    include: {
+      uid: true,
+      interviewer: true,
+      application: {
+        include: {
+          candidate: true,
+          job: {
+            include: {
+              recruiter: true,
+              hiringManager: true,
+            },
+          },
+        },
+      },
+      invitations: { orderBy: { createdAt: "desc" }, take: 1 },
+    },
+  });
+
+  if (!interviewRow) {
     return (
       <div className="flex flex-1 items-center justify-center py-16">
         <Card className="w-full max-w-md bg-white text-center">
@@ -44,6 +68,31 @@ export default async function InterviewDetailPage({ params }: PageProps) {
     );
   }
 
+  const candidate = interviewRow.application.candidate;
+  const job = interviewRow.application.job;
+
+  // Convert database interview to mock interview shape for compatibility
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const interview: any = {
+    id: interviewRow.id,
+    uid: interviewRow.uid?.uid ?? "—",
+    candidate: candidate.fullName,
+    candidateId: candidate.id,
+    job: job.title,
+    jobId: job.id,
+    type: INTERVIEW_TYPE_MAP[interviewRow.type],
+    date: interviewRow.scheduledAt ? formatDisplayDate(interviewRow.scheduledAt) : "—",
+    time: interviewRow.scheduledAt
+      ? interviewRow.scheduledAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+      : "—",
+    status: INTERVIEW_STATUS_MAP[interviewRow.status],
+    recruiter: interviewRow.interviewer?.name ?? "Unassigned",
+    invitationStatus: interviewRow.invitations[0]
+      ? INVITATION_STATUS_MAP[interviewRow.invitations[0].status]
+      : "Not Sent",
+    deviceCheckStatus: "Not performed",
+  };
+
   const report = getReportByInterviewId(interview.id);
   const timeline = getInterviewTimeline(interview, report);
 
@@ -57,8 +106,42 @@ export default async function InterviewDetailPage({ params }: PageProps) {
       </Link>
       <InterviewDetailClient
         interview={interview}
-        candidate={candidate}
-        job={job}
+        candidate={{
+          id: candidate.id,
+          name: candidate.fullName,
+          email: candidate.email,
+          phone: candidate.phone ?? "",
+          location: candidate.location ?? "",
+          appliedRole: job.title,
+          jobId: job.id,
+          experience: candidate.experienceSummary ?? "—",
+          skills: candidate.skills,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          stage: "Interview" as any,
+          interviewStatus: "In Progress",
+          recruiter: interviewRow.interviewer?.name ?? "Unassigned",
+          source: candidate.source ?? "—",
+          appliedDate: formatDisplayDate(job.createdAt),
+        }}
+        job={{
+          id: job.id,
+          title: job.title,
+          department: job.department,
+          location: job.location,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          employmentType: "Full-time" as any,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          workArrangement: "Remote" as any,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          experienceLevel: "Senior" as any,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          status: "OPEN" as any,
+          candidateCount: 0,
+          openings: job.openings,
+          hiringManager: "Unassigned",
+          recruiter: "Unassigned",
+          createdDate: formatDisplayDate(job.createdAt),
+        }}
         report={report}
         timeline={timeline}
       />

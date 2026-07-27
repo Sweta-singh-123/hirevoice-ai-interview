@@ -20,6 +20,7 @@ const createdUidIds: string[] = [];
 type Fixture = {
   interviewStatus?: "NOT_SCHEDULED" | "SCHEDULED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "EXPIRED";
   uidRevoked?: boolean;
+  deviceCheckCompletedAt?: Date | null;
 };
 
 async function createInterviewWithSession(fixture: Fixture = {}) {
@@ -44,6 +45,7 @@ async function createInterviewWithSession(fixture: Fixture = {}) {
       applicationId: application.id,
       type: "TECHNICAL",
       status: fixture.interviewStatus ?? "SCHEDULED",
+      deviceCheckCompletedAt: fixture.deviceCheckCompletedAt ?? null,
     },
   });
   createdInterviewIds.push(interview.id);
@@ -164,6 +166,45 @@ describe("evaluateCandidateSession", () => {
         uidRevoked: true,
       });
       const result = await evaluateCandidateSession(token, { allowCompleted: true });
+      expect(result.ok).toBe(false);
+    });
+  });
+
+  describe("device-check requirement (lobby/session routes)", () => {
+    it("blocks access when device check is not completed but requireDeviceCheck is true", async () => {
+      const { token } = await createInterviewWithSession({
+        deviceCheckCompletedAt: null,
+      });
+      const result = await evaluateCandidateSession(token, { requireDeviceCheck: true });
+      expect(result.ok).toBe(false);
+    });
+
+    it("allows access when device check is completed and requireDeviceCheck is true", async () => {
+      const { token, interview } = await createInterviewWithSession({
+        deviceCheckCompletedAt: new Date(),
+      });
+      const result = await evaluateCandidateSession(token, { requireDeviceCheck: true });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.interviewId).toBe(interview.id);
+    });
+
+    it("allows access to system-check without device check (requireDeviceCheck defaults to false)", async () => {
+      const { token, interview } = await createInterviewWithSession({
+        deviceCheckCompletedAt: null,
+      });
+      const result = await evaluateCandidateSession(token, { requireDeviceCheck: false });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.interviewId).toBe(interview.id);
+    });
+
+    it("still rejects cancelled interviews even with requireDeviceCheck set", async () => {
+      const { token } = await createInterviewWithSession({
+        interviewStatus: "CANCELLED",
+        deviceCheckCompletedAt: new Date(),
+      });
+      const result = await evaluateCandidateSession(token, { requireDeviceCheck: true });
       expect(result.ok).toBe(false);
     });
   });

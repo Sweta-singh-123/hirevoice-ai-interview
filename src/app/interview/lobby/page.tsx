@@ -17,9 +17,10 @@ type PageProps = {
 
 export default async function LobbyPage({ searchParams }: PageProps) {
   // Redirects to the candidate access page unless a valid, unexpired,
-  // interview-scoped candidate session cookie exists (a completed interview
-  // is not re-enterable here). No-op in mock-only mode.
-  await guardCandidateRoute();
+  // interview-scoped candidate session cookie exists AND device check
+  // has been completed. A completed interview is not re-enterable here.
+  // No-op in mock-only mode.
+  await guardCandidateRoute({ requireDeviceCheck: true });
 
   const { uid } = await searchParams;
   const context = getInterviewSessionContext(uid);

@@ -3,6 +3,7 @@ import { db } from "@/server/db";
 import { verifyInterviewSessionToken } from "@/server/candidate-session";
 import { getCurrentQuestion } from "@/server/data/interview-session";
 import { getSpeechToTextProvider } from "@/server/voice/get-stt-provider";
+import { checkVoiceSttLimit, createVoiceRateLimitResponse } from "@/server/voice/rate-limiter";
 import { SUPPORTED_AUDIO_MIMES, SttProviderError } from "@/server/voice/stt-types";
 
 /**
@@ -78,6 +79,12 @@ export async function POST(request: Request) {
 
     if (!session || session.interviewId !== interviewId) {
       return new Response("Session not found or does not match interview", { status: 404 });
+    }
+
+    // Check rate limit
+    const rateLimit = checkVoiceSttLimit(sessionId);
+    if (!rateLimit.allowed) {
+      return createVoiceRateLimitResponse(rateLimit.retryAfterSeconds);
     }
 
     // Verify interview is active

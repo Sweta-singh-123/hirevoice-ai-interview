@@ -2,12 +2,17 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 type CardProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
+  interactive?: boolean;
 };
 
-export function Card({ className = "", children, ...props }: CardProps) {
+export function Card({ className = "", children, interactive = false, ...props }: CardProps) {
   return (
     <div
-      className={`rounded-2xl border border-border bg-surface p-6 shadow-sm transition-shadow duration-200 hover:shadow-md ${className}`}
+      className={`rounded-xl border border-border bg-surface p-6 shadow-sm transition-all duration-200 ${
+        interactive
+          ? "hover:-translate-y-1 hover:shadow-md hover:border-border dark:hover:border-border"
+          : ""
+      } dark:bg-surface dark:border-border dark:text-foreground ${className}`}
       {...props}
     >
       {children}

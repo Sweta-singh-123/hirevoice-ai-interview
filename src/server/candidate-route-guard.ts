@@ -19,6 +19,11 @@ type GuardOptions = {
    * re-enterable.
    */
   allowCompleted?: boolean;
+  /**
+   * Lobby and session pages require the candidate to have completed device
+   * checks before entering. System-check page sets this to false (default).
+   */
+  requireDeviceCheck?: boolean;
 };
 
 /**
@@ -47,6 +52,7 @@ export async function evaluateCandidateSession(
   if (interview.uid?.revoked) return { ok: false };
   if (interview.status === "CANCELLED" || interview.status === "EXPIRED") return { ok: false };
   if (interview.status === "COMPLETED" && !options.allowCompleted) return { ok: false };
+  if (options.requireDeviceCheck && !interview.deviceCheckCompletedAt) return { ok: false };
 
   return { ok: true, interviewId: interview.id };
 }

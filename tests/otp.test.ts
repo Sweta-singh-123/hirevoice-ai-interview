@@ -147,3 +147,28 @@ describe("OTP attempt limiting", () => {
     expect(secondAttempt.ok).toBe(false);
   });
 });
+
+describe("OTP rate limiting isolation", () => {
+  it("rate limit is isolated by UID — different UIDs do not block each other", async () => {
+    const candidate1 = await getSeededCandidate();
+    const { uidValue: uid1 } = await createThrowawayUid();
+
+    const candidate2 = await getSeededCandidate();
+    const { uidValue: uid2 } = await createThrowawayUid();
+
+    // Candidate 1 makes 3 OTP requests with uid1 (the limit for a 15-min window)
+    // The rate limit key must be the UID itself, not varied per request
+    for (let i = 0; i < 3; i++) {
+      const result = await requestOtp(uid1, candidate1.email, uid1);
+      expect(result.ok).toBe(true);
+    }
+
+    // Candidate 1 is now blocked by rate limit on 4th request with same uid1
+    const blocked1 = await requestOtp(uid1, candidate1.email, uid1);
+    expect(blocked1.ok).toBe(false);
+
+    // But a different UID can still request even though the first candidate is blocked
+    const candidate2Result = await requestOtp(uid2, candidate2.email, uid2);
+    expect(candidate2Result.ok).toBe(true);
+  });
+});

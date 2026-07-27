@@ -4,6 +4,7 @@ import { verifyInterviewSessionToken } from "@/server/candidate-session";
 import { getCurrentQuestion } from "@/server/data/interview-session";
 import { getTextToSpeechProvider } from "@/server/voice/get-provider";
 import { ttsAudioCache } from "@/server/voice/cache";
+import { checkVoiceTtsLimit, createVoiceRateLimitResponse } from "@/server/voice/rate-limiter";
 import type { TextToSpeechInput } from "@/server/voice/types";
 
 /**
@@ -72,6 +73,12 @@ export async function POST(request: Request) {
 
     if (!session || session.interviewId !== interviewId) {
       return new Response("Session not found or does not match interview", { status: 404 });
+    }
+
+    // Check rate limit
+    const rateLimit = checkVoiceTtsLimit(sessionId);
+    if (!rateLimit.allowed) {
+      return createVoiceRateLimitResponse(rateLimit.retryAfterSeconds);
     }
 
     // Verify interview is active

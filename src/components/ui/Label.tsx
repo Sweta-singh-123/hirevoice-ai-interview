@@ -5,7 +5,7 @@ type LabelProps = LabelHTMLAttributes<HTMLLabelElement>;
 export function Label({ className = "", ...props }: LabelProps) {
   return (
     <label
-      className={`mb-1.5 block text-sm font-medium text-foreground/80 ${className}`}
+      className={`mb-1.5 block text-sm font-medium text-foreground/80 dark:text-foreground/80 ${className}`}
       {...props}
     />
   );
