@@ -286,3 +286,59 @@ export async function recordConsent(
     throw error;
   }
 }
+
+/**
+ * Step 5: record successful device check completion. Requires a valid
+ * candidate interview session (issued by verifyOtp) scoped to this exact
+ * interview. Idempotent: calling again preserves the original completion
+ * timestamp unless explicitly documented otherwise.
+ */
+export async function recordDeviceCheckCompletion(
+  interviewId: string,
+  sessionToken: string | undefined | null,
+): Promise<VerificationResult<{ completedAt: Date }>> {
+  try {
+    if (!verifyInterviewSessionToken(sessionToken, interviewId)) {
+      return { ok: false, error: "Your verification session has expired. Please verify again." };
+    }
+
+    const interview = await db.interview.findUnique({ where: { id: interviewId } });
+    if (!interview) {
+      return { ok: false, error: "This interview could not be found." };
+    }
+
+    // Reject interviews that are cancelled, expired, or already completed
+    if (interview.status === "CANCELLED" || interview.status === "EXPIRED") {
+      return { ok: false, error: "This interview is no longer available." };
+    }
+    if (interview.status === "COMPLETED") {
+      return { ok: false, error: "This interview has already been completed." };
+    }
+
+    // Idempotent: if already completed, return the existing timestamp
+    if (interview.deviceCheckCompletedAt) {
+      return { ok: true, data: { completedAt: interview.deviceCheckCompletedAt } };
+    }
+
+    // Record completion timestamp
+    const now = new Date();
+    const updated = await db.interview.update({
+      where: { id: interviewId },
+      data: { deviceCheckCompletedAt: now },
+    });
+
+    await appendAuditLog({
+      organizationId: interview.organizationId,
+      actorLabel: "Candidate (unauthenticated)",
+      action: "candidate.device_check.complete",
+      entityType: "Interview",
+      entityId: interviewId,
+      metadata: { completedAt: now.toISOString() },
+    });
+
+    return { ok: true, data: { completedAt: updated.deviceCheckCompletedAt! } };
+  } catch (error) {
+    if (error instanceof DatabaseNotConfiguredError) return { ok: false, error: error.message };
+    throw error;
+  }
+}

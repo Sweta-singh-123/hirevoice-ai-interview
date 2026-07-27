@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import {
   lookupInterviewByUid,
   recordConsent,
+  recordDeviceCheckCompletion,
   requestOtp,
   verifyOtp,
   type VerificationResult,
@@ -75,4 +76,12 @@ export async function submitCandidateConsent(
   const cookieStore = await cookies();
   const sessionToken = cookieStore.get(CANDIDATE_SESSION_COOKIE)?.value;
   return recordConsent(interviewId, consentType, sessionToken);
+}
+
+export async function completeDeviceCheck(
+  interviewId: string,
+): Promise<VerificationResult<{ completedAt: Date }>> {
+  const cookieStore = await cookies();
+  const sessionToken = cookieStore.get(CANDIDATE_SESSION_COOKIE)?.value;
+  return recordDeviceCheckCompletion(interviewId, sessionToken);
 }
