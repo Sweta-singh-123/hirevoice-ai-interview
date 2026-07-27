@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/Container";
 import { FormStatusBanner } from "@/components/dashboard/FormStatusBanner";
 import { mockInterviewQuestions, type InterviewSessionContext } from "@/lib/interview-session";
 import { submitCandidateConsent } from "@/server/actions/candidate-verification";
+import { startInterviewSession } from "@/server/actions/interview-session";
 
 const instructions = [
   "You'll be asked questions one at a time by our AI interviewer.",
@@ -33,19 +34,37 @@ export function LobbyClient({ context, interviewId, dbConfigured }: LobbyClientP
 
     if (dbConfigured && interviewId) {
       setIsSubmitting(true);
-      const [recording, privacy] = await Promise.all([
-        submitCandidateConsent(interviewId, "RECORDING"),
-        submitCandidateConsent(interviewId, "PRIVACY_NOTICE"),
-      ]);
-      setIsSubmitting(false);
+      try {
+        // Record consent
+        const [recording, privacy] = await Promise.all([
+          submitCandidateConsent(interviewId, "RECORDING"),
+          submitCandidateConsent(interviewId, "PRIVACY_NOTICE"),
+        ]);
 
-      if (!recording.ok || !privacy.ok) {
-        setError(!recording.ok ? recording.error : !privacy.ok ? privacy.error : "Something went wrong.");
+        if (!recording.ok || !privacy.ok) {
+          setError(!recording.ok ? recording.error : !privacy.ok ? privacy.error : "Something went wrong.");
+          setIsSubmitting(false);
+          return;
+        }
+
+        // Start interview session
+        const sessionResult = await startInterviewSession(interviewId);
+        if (!sessionResult.ok) {
+          setError(sessionResult.error);
+          setIsSubmitting(false);
+          return;
+        }
+
+        setIsSubmitting(false);
+      } catch (err) {
+        console.error("Error starting interview:", err);
+        setError("An unexpected error occurred. Please try again.");
+        setIsSubmitting(false);
         return;
       }
     }
 
-    router.push(`/interview/system-check?uid=${encodeURIComponent(context.uid)}`);
+    router.push(`/interview/session?uid=${encodeURIComponent(context.uid)}`);
   };
 
   return (
