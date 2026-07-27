@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FormStatusBanner } from "@/components/dashboard/FormStatusBanner";
 import type { InterviewSessionContext } from "@/lib/interview-session";
+import { useAudioPlayback } from "@/lib/useAudioPlayback";
 import { startInterviewSession, saveInterviewAnswer, endInterviewSession } from "@/server/actions/interview-session";
 
 type TranscriptEntry = { speaker: "AI" | "Candidate"; text: string };
@@ -29,6 +30,7 @@ export function RealSessionRoom({
   agentName,
 }: RealSessionRoomProps) {
   const router = useRouter();
+  const audio = useAudioPlayback();
   const [connecting, setConnecting] = useState(true);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -40,6 +42,7 @@ export function RealSessionRoom({
   const [secondsLeft, setSecondsLeft] = useState(context.durationMinutes * 60);
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const [startedAt, setStartedAt] = useState<Date | null>(null);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
 
   const currentQuestion = templateQuestions[currentQuestionIndex];
@@ -121,6 +124,37 @@ export function RealSessionRoom({
     transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [transcript]);
 
+  const handlePlayQuestion = async () => {
+    if (!sessionId || !currentQuestion) return;
+
+    try {
+      setAudioError(null);
+      // Fetch audio from TTS endpoint
+      const ttsResponse = await fetch("/api/interview/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ interviewId, sessionId }),
+      });
+
+      if (!ttsResponse.ok) {
+        const error = await ttsResponse.text();
+        setAudioError(`TTS error: ${error}`);
+        return;
+      }
+
+      const blob = await ttsResponse.blob();
+      const audioUrl = URL.createObjectURL(blob);
+
+      // Stop previous audio and play new
+      audio.stop();
+      await audio.play(audioUrl);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to play audio";
+      setAudioError(message);
+      console.error("Failed to play question audio:", err);
+    }
+  };
+
   const handleNextQuestion = async () => {
     if (!sessionId || !currentQuestion || isSubmittingAnswer) return;
 
@@ -148,10 +182,12 @@ export function RealSessionRoom({
 
       if (result.data.isComplete) {
         // All questions answered, mark as complete
+        audio.stop();
         await endInterviewSession(interviewId, sessionId);
         router.push(`/interview/complete?uid=${encodeURIComponent(context.uid)}`);
       } else if (currentQuestionIndex < templateQuestions.length - 1) {
         // Move to next question
+        audio.stop();
         setCurrentQuestionIndex(currentQuestionIndex + 1);
         setAiState("speaking");
       }
@@ -250,10 +286,10 @@ export function RealSessionRoom({
 
       <div className="flex flex-1 flex-col gap-6 p-4 sm:p-8 lg:flex-row">
         <div className="flex flex-1 flex-col gap-6">
-          {false && (
+          {audioError && (
             <FormStatusBanner
               variant="error"
-              message="Voice service unavailable — continuing with text only."
+              message={`Voice unavailable — ${audioError}. You can read the question below.`}
             />
           )}
 
@@ -262,6 +298,31 @@ export function RealSessionRoom({
               <Badge variant={aiState === "speaking" ? "success" : "neutral"}>
                 {aiState === "speaking" ? "AI speaking" : aiState === "listening" ? "Listening" : "Thinking"}
               </Badge>
+              {!allDone && (
+                <div className="flex items-center gap-2">
+                  {audio.state === "loading" && (
+                    <span className="text-xs text-muted">Loading audio...</span>
+                  )}
+                  {audio.state === "playing" && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => audio.pause()}
+                    >
+                      Pause
+                    </Button>
+                  )}
+                  {["idle", "completed", "error", "paused"].includes(audio.state) && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handlePlayQuestion}
+                    >
+                      {audio.state === "paused" ? "Resume" : "Play question"}
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
 
             <p className="text-lg font-semibold leading-relaxed text-foreground sm:text-xl">

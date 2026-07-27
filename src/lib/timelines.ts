@@ -10,9 +10,11 @@ export function getInterviewTimeline(
   interview: Interview,
   report?: InterviewReport,
 ): TimelineEvent[] {
-  const events: TimelineEvent[] = [
-    { label: "Interview invitation sent", date: interview.date },
-  ];
+  const events: TimelineEvent[] = [];
+
+  if (interview.invitationStatus !== "Not Sent") {
+    events.push({ label: "Interview invitation sent", date: interview.date });
+  }
 
   if (interview.invitationStatus === "Opened") {
     events.push({ label: "Candidate opened invitation", date: interview.date });
