@@ -73,6 +73,15 @@ export interface InterviewRescheduleEmailData {
   appBaseUrl: string;
 }
 
+export interface InterviewCancellationEmailData {
+  candidateName: string;
+  email: string;
+  jobRole: string;
+  reason?: string;
+  recruiterName?: string;
+  appBaseUrl: string;
+}
+
 export interface InterviewCancelledEmailData {
   candidateName: string;
   email: string;

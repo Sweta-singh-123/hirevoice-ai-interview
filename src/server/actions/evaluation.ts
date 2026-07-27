@@ -9,13 +9,19 @@ import { toActionError } from "@/server/action-result";
 import { requireOrgSession } from "@/server/permissions";
 import { PERMISSIONS } from "@/server/permission-map";
 import { RecordNotFoundError } from "@/server/org-scope";
+import {
+  notifyEvaluationCompleted,
+  notifyEvaluationFailed,
+} from "@/server/notifications/notification-helpers";
 
 export async function queueInterviewEvaluation(
   interviewId: string,
 ): Promise<ActionResult<{ evaluationId: string }>> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let interview = null as any;
   try {
     // Load complete interview data
-    const interview = await db.interview.findUnique({
+    interview = await db.interview.findUnique({
       where: { id: interviewId },
       include: {
         application: {
@@ -88,12 +94,14 @@ export async function queueInterviewEvaluation(
       jobDescription: interview.application.job.description,
       candidateName: interview.application.candidate.fullName,
       templateName: interview.template?.name ?? "Default Template",
-      questions: (interview.template?.questions ?? []).map((q) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      questions: (interview.template?.questions ?? []).map((q: any) => ({
         order: q.order,
         prompt: q.prompt,
         competencyTag: q.competencyTag,
       })),
-      answers: session.InterviewResponse.map((r) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      answers: session.InterviewResponse.map((r: any) => ({
         questionOrder: r.questionOrder,
         questionPrompt: r.question.prompt,
         answerText: r.answerText,
@@ -149,8 +157,37 @@ export async function queueInterviewEvaluation(
       correlationId,
     });
 
+    // Notify recruiter of evaluation completion (fire-and-forget)
+    try {
+      if (interview.interviewerId) {
+        await notifyEvaluationCompleted(
+          interview.organizationId,
+          interview.interviewerId,
+          interview.id,
+          interview.application.candidate.fullName,
+        );
+      }
+    } catch (notifError) {
+      console.error("[Evaluation] Failed to send completion notification:", notifError);
+    }
+
     return { ok: true, data: { evaluationId: evaluation.id } };
   } catch (error) {
+    // Notify recruiter of evaluation failure if we have an interviewer
+    if (interview?.interviewerId) {
+      try {
+        await notifyEvaluationFailed(
+          interview.organizationId,
+          interview.interviewerId,
+          interview.id,
+          interview.application.candidate.fullName,
+          error instanceof Error ? error.message : "Unknown error",
+        );
+      } catch (notifError) {
+        console.error("[Evaluation] Failed to send failure notification:", notifError);
+      }
+    }
+
     return toActionError(error);
   }
 }
@@ -226,12 +263,14 @@ export async function retryInterviewEvaluation(
       jobDescription: interview.application.job.description,
       candidateName: interview.application.candidate.fullName,
       templateName: interview.template?.name ?? "Default Template",
-      questions: (interview.template?.questions ?? []).map((q) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      questions: (interview.template?.questions ?? []).map((q: any) => ({
         order: q.order,
         prompt: q.prompt,
         competencyTag: q.competencyTag,
       })),
-      answers: interviewSession.InterviewResponse.map((r) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      answers: interviewSession.InterviewResponse.map((r: any) => ({
         questionOrder: r.questionOrder,
         questionPrompt: r.question.prompt,
         answerText: r.answerText,
@@ -287,6 +326,20 @@ export async function retryInterviewEvaluation(
       },
       correlationId,
     });
+
+    // Notify recruiter of evaluation completion (fire-and-forget)
+    try {
+      if (evaluation.interview.interviewerId) {
+        await notifyEvaluationCompleted(
+          organizationId,
+          evaluation.interview.interviewerId,
+          evaluation.interview.id,
+          evaluation.interview.application.candidate.fullName,
+        );
+      }
+    } catch (notifError) {
+      console.error("[Evaluation] Failed to send completion notification:", notifError);
+    }
 
     return { ok: true, data: { evaluationId } };
   } catch (error) {

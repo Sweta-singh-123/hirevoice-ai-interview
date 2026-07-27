@@ -39,3 +39,19 @@ export const saveInterviewAnswerSchema = z.object({
 });
 
 export type SaveInterviewAnswerInput = z.infer<typeof saveInterviewAnswerSchema>;
+
+export const rescheduleInterviewSchema = z.object({
+  interviewId: z.string().uuid({ message: "Invalid interview ID." }),
+  newScheduledAt: z.coerce.date({ message: "Select a valid date and time." }),
+  timezone: z.string().trim().optional(),
+  durationMinutes: z.number().int().min(5).optional(),
+});
+
+export type RescheduleInterviewInput = z.infer<typeof rescheduleInterviewSchema>;
+
+export const cancelInterviewSchema = z.object({
+  interviewId: z.string().uuid({ message: "Invalid interview ID." }),
+  reason: z.string().trim().optional(),
+});
+
+export type CancelInterviewInput = z.infer<typeof cancelInterviewSchema>;

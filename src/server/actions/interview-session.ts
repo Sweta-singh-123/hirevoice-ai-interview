@@ -7,6 +7,10 @@ import { toActionError, type ActionResult } from "@/server/action-result";
 import { writeAuditLog } from "@/server/audit";
 import { CANDIDATE_SESSION_COOKIE, verifyInterviewSessionToken } from "@/server/candidate-session";
 import { saveInterviewAnswerSchema } from "@/server/validation/interview";
+import {
+  notifyCandidateStartedInterview,
+  notifyCandidateCompletedInterview,
+} from "@/server/notifications/notification-helpers";
 
 type SessionStartResult = {
   sessionId: string;
@@ -28,7 +32,7 @@ export async function startInterviewSession(
     const interview = await db.interview.findUnique({
       where: { id: interviewId },
       include: {
-        application: { include: { candidate: true } },
+        application: { include: { candidate: true, job: true } },
         template: { include: { questions: { orderBy: { order: "asc" } } } },
         sessions: { where: { status: "ACTIVE" } },
       },
@@ -73,6 +77,21 @@ export async function startInterviewSession(
         where: { id: interviewId },
         data: { status: "IN_PROGRESS" },
       });
+
+      // Notify recruiter that interview started (fire-and-forget)
+      try {
+        if (interview.interviewerId) {
+          await notifyCandidateStartedInterview(
+            interview.organizationId,
+            interview.interviewerId,
+            interviewId,
+            interview.application.candidate.fullName,
+            interview.application.job.title,
+          );
+        }
+      } catch (notifError) {
+        console.error("[Interview] Failed to send start notification:", notifError);
+      }
 
       await writeAuditLog(db, {
         organizationId: interview.organizationId,
@@ -244,7 +263,12 @@ export async function endInterviewSession(
     const session = await db.interviewSession.findUnique({
       where: { id: sessionId },
       include: {
-        interview: { include: { template: { include: { questions: true } } } },
+        interview: {
+          include: {
+            template: { include: { questions: true } },
+            application: { include: { candidate: true, job: true } },
+          },
+        },
       },
     });
 
@@ -283,6 +307,21 @@ export async function endInterviewSession(
       where: { id: interviewId },
       data: { status: "COMPLETED" },
     });
+
+    // Notify recruiter that interview was completed (fire-and-forget)
+    try {
+      if (session.interview.interviewerId) {
+        await notifyCandidateCompletedInterview(
+          session.interview.organizationId,
+          session.interview.interviewerId,
+          interviewId,
+          session.interview.application.candidate.fullName,
+          session.interview.application.job.title,
+        );
+      }
+    } catch (notifError) {
+      console.error("[Interview] Failed to send completion notification:", notifError);
+    }
 
     // Mark UID as used
     await db.interviewUID.updateMany({

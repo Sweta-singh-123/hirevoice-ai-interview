@@ -12,6 +12,7 @@ import {
   OtpEmailData,
   InterviewInvitationEmailData,
   InterviewRescheduleEmailData,
+  InterviewCancellationEmailData,
 } from "./email-types";
 import { getEmailConfig, validateEmailConfig } from "./email-config";
 import { consoleEmailProvider } from "./console-email-provider";
@@ -98,6 +99,18 @@ class EmailService {
     return this.send({
       to: data.email,
       subject: `Interview rescheduled: ${data.jobRole}`,
+      html,
+    });
+  }
+
+  async sendInterviewCancellation(
+    data: InterviewCancellationEmailData,
+  ): Promise<EmailSendResult> {
+    const html = this.renderInterviewCancellationTemplate(data);
+
+    return this.send({
+      to: data.email,
+      subject: `Interview cancelled: ${data.jobRole}`,
       html,
     });
   }
@@ -282,6 +295,51 @@ class EmailService {
             </div>
 
             <p>If you have any questions or cannot attend at the new time, please let us know as soon as possible.</p>
+
+            <div class="footer">
+              <p>© 2026 Enfec Solutions. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+  }
+
+  private renderInterviewCancellationTemplate(
+    data: InterviewCancellationEmailData,
+  ): string {
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #333; line-height: 1.6; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: #ffebee; border-left: 4px solid #c62828; padding: 20px; border-radius: 4px; margin-bottom: 20px; }
+            .details { background: #f5f5f5; padding: 15px; margin: 20px 0; border-radius: 4px; }
+            .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h2 style="margin: 0;">Interview Cancelled</h2>
+              <p style="margin: 10px 0 0 0;">Your interview for the ${data.jobRole} position has been cancelled.</p>
+            </div>
+
+            <p>Hi ${data.candidateName},</p>
+            <p>We regret to inform you that your interview for the <strong>${data.jobRole}</strong> position has been cancelled.</p>
+
+            ${data.reason ? `
+            <div class="details">
+              <p><strong>Reason:</strong><br>${data.reason}</p>
+            </div>
+            ` : ''}
+
+            <p>If you have any questions about this decision or would like to discuss alternative opportunities, please don't hesitate to reach out to our team.</p>
+
+            <p>We appreciate your interest in joining us and wish you the best in your career.</p>
 
             <div class="footer">
               <p>© 2026 Enfec Solutions. All rights reserved.</p>

@@ -8,11 +8,20 @@ import { PERMISSIONS } from "@/server/permission-map";
 import { toActionError, type ActionResult } from "@/server/action-result";
 import { RecordNotFoundError } from "@/server/org-scope";
 import { generateUniqueInterviewUid } from "@/server/uid";
-import { scheduleInterviewSchema, searchInterviewsSchema } from "@/server/validation/interview";
+import {
+  scheduleInterviewSchema,
+  searchInterviewsSchema,
+  rescheduleInterviewSchema,
+  cancelInterviewSchema,
+} from "@/server/validation/interview";
 import { createInvitationToken } from "@/server/email/invitation-token";
 import { getEmailService } from "@/server/email/email-service";
 import { logEmailSend } from "@/server/email/email-log";
-import { notifyInterviewAssigned } from "@/server/notifications/notification-helpers";
+import {
+  notifyInterviewAssigned,
+  notifyInterviewRescheduled,
+  notifyInterviewCancelled,
+} from "@/server/notifications/notification-helpers";
 
 const DEFAULT_UID_VALIDITY_DAYS = 7;
 
@@ -332,6 +341,204 @@ export async function searchInterviews(input: unknown): Promise<
         scheduledAt: interview.scheduledAt?.toISOString() ?? null,
       })),
     };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+export async function rescheduleInterview(
+  input: unknown,
+): Promise<ActionResult<{ interviewId: string }>> {
+  try {
+    const { session, organizationId } = await requireOrgSession(PERMISSIONS.INTERVIEW_SCHEDULE);
+
+    const parsed = rescheduleInterviewSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid reschedule details." };
+    }
+    const { interviewId, newScheduledAt } = parsed.data;
+    const correlationId = randomUUID();
+
+    const interview = await db.interview.findFirst({
+      where: { id: interviewId, organizationId },
+      include: {
+        application: {
+          include: {
+            candidate: true,
+            job: true,
+          },
+        },
+      },
+    });
+
+    if (!interview) {
+      return { ok: false, error: "Interview not found." };
+    }
+
+    if (interview.status !== "SCHEDULED") {
+      return {
+        ok: false,
+        error: "Only scheduled interviews can be rescheduled.",
+      };
+    }
+
+    if (newScheduledAt <= new Date()) {
+      return {
+        ok: false,
+        error: "Interview cannot be scheduled in the past.",
+      };
+    }
+
+    // Update interview in transaction
+    await db.$transaction(async (tx) => {
+      await tx.interview.update({
+        where: { id: interviewId },
+        data: { scheduledAt: newScheduledAt },
+      });
+
+      await writeAuditLog(tx, {
+        organizationId,
+        actorId: session.user.id,
+        action: "interview.reschedule",
+        entityType: "Interview",
+        entityId: interviewId,
+        newValue: { scheduledAt: newScheduledAt.toISOString() },
+        correlationId,
+      });
+    });
+
+    // Send reschedule notification (fire-and-forget)
+    try {
+      await notifyInterviewRescheduled(
+        organizationId,
+        interview.application.candidateId,
+        interviewId,
+        interview.application.job.title,
+        newScheduledAt,
+        interview.durationMinutes || 45,
+      );
+    } catch (notifError) {
+      console.error("[Interview] Failed to send reschedule notification:", notifError);
+    }
+
+    // Send updated invitation email
+    try {
+      const inviteToken = await createInvitationToken(interviewId, interview.application.candidateId);
+      const emailService = getEmailService();
+      const emailResult = await emailService.sendInterviewInvitation({
+        candidateName: interview.application.candidate.fullName,
+        email: interview.application.candidate.email,
+        jobRole: interview.application.job.title,
+        scheduledAt: newScheduledAt,
+        timezone: interview.timezone || "UTC",
+        durationMinutes: interview.durationMinutes || 45,
+        interviewType: interview.type,
+        recruiterName: session.user.name || "Recruiter",
+        inviteToken,
+        appBaseUrl: process.env.APP_BASE_URL || "http://localhost:3000",
+      });
+
+      await logEmailSend("interview-reschedule", interview.application.candidate.email, emailResult, {
+        interviewId,
+        candidateId: interview.application.candidateId,
+      });
+    } catch (emailError) {
+      console.error("[Interview] Failed to send reschedule email:", emailError);
+    }
+
+    return { ok: true, data: { interviewId } };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+export async function cancelInterview(
+  input: unknown,
+): Promise<ActionResult<{ interviewId: string }>> {
+  try {
+    const { session, organizationId } = await requireOrgSession(PERMISSIONS.INTERVIEW_SCHEDULE);
+
+    const parsed = cancelInterviewSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid cancel request." };
+    }
+    const { interviewId, reason } = parsed.data;
+    const correlationId = randomUUID();
+
+    const interview = await db.interview.findFirst({
+      where: { id: interviewId, organizationId },
+      include: {
+        application: {
+          include: {
+            candidate: true,
+            job: true,
+          },
+        },
+      },
+    });
+
+    if (!interview) {
+      return { ok: false, error: "Interview not found." };
+    }
+
+    if (!["SCHEDULED", "IN_PROGRESS"].includes(interview.status)) {
+      return {
+        ok: false,
+        error: "Only scheduled or in-progress interviews can be cancelled.",
+      };
+    }
+
+    // Cancel in transaction
+    await db.$transaction(async (tx) => {
+      await tx.interview.update({
+        where: { id: interviewId },
+        data: { status: "CANCELLED" },
+      });
+
+      await writeAuditLog(tx, {
+        organizationId,
+        actorId: session.user.id,
+        action: "interview.cancel",
+        entityType: "Interview",
+        entityId: interviewId,
+        metadata: { reason },
+        correlationId,
+      });
+    });
+
+    // Send cancellation notification (fire-and-forget)
+    try {
+      await notifyInterviewCancelled(
+        organizationId,
+        interview.application.candidateId,
+        interviewId,
+        interview.application.job.title,
+      );
+    } catch (notifError) {
+      console.error("[Interview] Failed to send cancellation notification:", notifError);
+    }
+
+    // Send cancellation email
+    try {
+      const emailService = getEmailService();
+      const emailResult = await emailService.sendInterviewCancellation({
+        candidateName: interview.application.candidate.fullName,
+        email: interview.application.candidate.email,
+        jobRole: interview.application.job.title,
+        reason,
+        recruiterName: session.user.name || "Recruiter",
+        appBaseUrl: process.env.APP_BASE_URL || "http://localhost:3000",
+      });
+
+      await logEmailSend("interview-cancellation", interview.application.candidate.email, emailResult, {
+        interviewId,
+        candidateId: interview.application.candidateId,
+      });
+    } catch (emailError) {
+      console.error("[Interview] Failed to send cancellation email:", emailError);
+    }
+
+    return { ok: true, data: { interviewId } };
   } catch (error) {
     return toActionError(error);
   }
