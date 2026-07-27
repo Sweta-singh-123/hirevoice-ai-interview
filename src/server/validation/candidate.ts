@@ -24,3 +24,33 @@ export const updateApplicationStageSchema = z.object({
 });
 
 export type UpdateApplicationStageInput = z.infer<typeof updateApplicationStageSchema>;
+
+export const bulkShortlistSchema = z.object({
+  candidateIds: z.array(z.string().uuid()).min(1).max(100),
+  jobId: z.string().uuid(),
+});
+
+export type BulkShortlistInput = z.infer<typeof bulkShortlistSchema>;
+
+export const bulkRejectSchema = z.object({
+  candidateIds: z.array(z.string().uuid()).min(1).max(100),
+  jobId: z.string().uuid(),
+  reason: z.string().optional(),
+});
+
+export type BulkRejectInput = z.infer<typeof bulkRejectSchema>;
+
+export const bulkNextRoundSchema = z.object({
+  candidateIds: z.array(z.string().uuid()).min(1).max(100),
+  jobId: z.string().uuid(),
+});
+
+export type BulkNextRoundInput = z.infer<typeof bulkNextRoundSchema>;
+
+export const recruiterNoteSchema = z.object({
+  candidateId: z.string().uuid(),
+  evaluationId: z.string().uuid().optional(),
+  text: z.string().min(1).max(5000),
+});
+
+export type RecruiterNoteInput = z.infer<typeof recruiterNoteSchema>;
