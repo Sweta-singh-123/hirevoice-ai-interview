@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 interface WaitingRoomProps {
   interviewTitle: string;
@@ -31,7 +31,6 @@ export function WaitingRoom({
   const [selectedCamera, setSelectedCamera] = useState<string>("");
   const [selectedMicrophone, setSelectedMicrophone] = useState<string>("");
   const [videoPreview, setVideoPreview] = useState<MediaStream | null>(null);
-  const [audioLevel, setAudioLevel] = useState(0);
 
   // Check device permissions on mount
   useEffect(() => {

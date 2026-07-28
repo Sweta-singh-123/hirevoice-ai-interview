@@ -7,9 +7,7 @@ import type { RoomOptions } from "livekit-client";
 interface InterviewRoomProps {
   token: string;
   serverUrl: string;
-  roomName: string;
   userName: string;
-  role: "recruiter" | "candidate";
   onDisconnect: () => void;
   startedAt: Date;
 }
@@ -17,9 +15,7 @@ interface InterviewRoomProps {
 export function InterviewRoom({
   token,
   serverUrl,
-  roomName,
   userName,
-  role,
   onDisconnect,
   startedAt,
 }: InterviewRoomProps) {

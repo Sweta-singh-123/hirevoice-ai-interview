@@ -9,16 +9,12 @@ import { RecordNotFoundError } from "@/server/org-scope";
 import { getVideoProvider } from "@/server/providers/livekit/service";
 import { isLiveVideoEnabled } from "@/server/providers/livekit/config";
 import { writeAuditLog } from "@/server/audit";
-import { createInvitationToken } from "@/server/email/invitation-token";
-import { getEmailService } from "@/server/email/email-service";
-import { logEmailSend } from "@/server/email/email-log";
-import { notifyLiveInterviewInvitation } from "@/server/notifications/notification-helpers";
 import {
   generateLiveVideoRoomName,
   validateRecruiterAccess,
   validateCandidateAccess,
 } from "@/server/live-video/validation";
-import type { LiveVideoRoomStatus, LiveVideoParticipantRole, LiveVideoAttendanceOutcome } from "@/generated/prisma/client";
+import type { LiveVideoAttendanceOutcome } from "@/generated/prisma/client";
 import { z } from "zod";
 
 const scheduleInterviewSchema = z.object({
@@ -29,8 +25,6 @@ const scheduleInterviewSchema = z.object({
   instructions: z.string().optional(),
   interviewerId: z.string().uuid().optional(),
 });
-
-type ScheduleInterviewInput = z.infer<typeof scheduleInterviewSchema>;
 
 export async function scheduleLiveVideoInterview(
   input: unknown,
@@ -145,7 +139,7 @@ export async function generateJoinToken(interviewId: string, role: "recruiter" |
     // If not provided via params, get from session
     let orgId = organizationId;
     let uId = userId;
-    let cId = candidateId;
+    const cId = candidateId;
 
     if (!orgId || !uId && role === "recruiter") {
       const { session, organizationId: sessionOrgId } = await requireOrgSession(PERMISSIONS.INTERVIEW_VIEW);
@@ -223,7 +217,7 @@ export async function generateJoinToken(interviewId: string, role: "recruiter" |
 
 export async function markInterviewStarted(interviewId: string): Promise<ActionResult<void>> {
   try {
-    const { session, organizationId } = await requireOrgSession(PERMISSIONS.INTERVIEW_SCHEDULE);
+    const { organizationId } = await requireOrgSession(PERMISSIONS.INTERVIEW_SCHEDULE);
 
     const interview = await db.interview.findFirst({
       where: { id: interviewId, organizationId },
@@ -261,7 +255,7 @@ export async function recordAttendance(
   candidateOutcome: LiveVideoAttendanceOutcome,
 ): Promise<ActionResult<void>> {
   try {
-    const { session, organizationId } = await requireOrgSession(PERMISSIONS.INTERVIEW_SCHEDULE);
+    const { organizationId } = await requireOrgSession(PERMISSIONS.INTERVIEW_SCHEDULE);
 
     const interview = await db.interview.findFirst({
       where: { id: interviewId, organizationId },

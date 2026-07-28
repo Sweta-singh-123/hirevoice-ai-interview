@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WaitingRoom } from "./waiting-room";
 import { InterviewRoom } from "./interview-room";
@@ -39,12 +39,10 @@ export function LiveVideoPage({
   const [startedAt, setStartedAt] = useState<Date>(new Date());
 
   // Check if LiveKit is configured
-  useEffect(() => {
-    if (!isLiveKitConfigured()) {
-      setError("Live video is not available. Please contact support.");
-      setState("error");
-    }
-  }, []);
+  if (!isLiveKitConfigured() && state === "waiting-room") {
+    setState("error");
+    setError("Live video is not available. Please contact support.");
+  }
 
   const handleJoin = useCallback(async () => {
     try {
@@ -111,9 +109,7 @@ export function LiveVideoPage({
       <InterviewRoom
         token={token}
         serverUrl={LIVEKIT_URL || ""}
-        roomName={roomName}
         userName={role === "recruiter" ? recruiterName : candidateName}
-        role={role}
         onDisconnect={handleDisconnect}
         startedAt={startedAt}
       />
