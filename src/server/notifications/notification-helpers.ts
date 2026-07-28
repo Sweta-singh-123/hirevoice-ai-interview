@@ -278,3 +278,71 @@ export async function notifyOfferDeclined(
     });
   }
 }
+
+/**
+ * Notify candidate of live interview invitation.
+ */
+export async function notifyLiveInterviewInvitation(
+  organizationId: string,
+  candidateId: string,
+  interviewId: string,
+  jobTitle: string,
+  scheduledAt: Date,
+  recruiterName: string,
+): Promise<void> {
+  const scheduledTime = new Date(scheduledAt).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  await createCandidateNotification(organizationId, candidateId, {
+    type: "LIVE_INTERVIEW_INVITATION",
+    title: `Live Interview with ${recruiterName}`,
+    message: `You have a live video interview scheduled for ${jobTitle} on ${scheduledTime} with ${recruiterName}.`,
+    actionUrl: `/candidate/interviews/${interviewId}`,
+    relatedInterviewId: interviewId,
+    idempotencyKey: generateIdempotencyKey("LIVE_INTERVIEW_INVITATION", interviewId, candidateId),
+  });
+}
+
+/**
+ * Notify candidate that live interview is starting soon.
+ */
+export async function notifyLiveInterviewStartingSoon(
+  organizationId: string,
+  candidateId: string,
+  interviewId: string,
+  jobTitle: string,
+  minutesUntilStart: number,
+): Promise<void> {
+  await createCandidateNotification(organizationId, candidateId, {
+    type: "LIVE_INTERVIEW_STARTING_SOON",
+    title: "Your Interview is Starting Soon",
+    message: `Your live video interview for ${jobTitle} starts in ${minutesUntilStart} minutes. Please join the waiting room.`,
+    actionUrl: `/candidate/interviews/${interviewId}`,
+    relatedInterviewId: interviewId,
+    idempotencyKey: generateIdempotencyKey("LIVE_INTERVIEW_STARTING_SOON", interviewId, candidateId),
+  });
+}
+
+/**
+ * Notify candidate that live interview is completed.
+ */
+export async function notifyLiveInterviewCompleted(
+  organizationId: string,
+  candidateId: string,
+  interviewId: string,
+  jobTitle: string,
+): Promise<void> {
+  await createCandidateNotification(organizationId, candidateId, {
+    type: "LIVE_INTERVIEW_COMPLETED",
+    title: "Interview Completed",
+    message: `Your live video interview for ${jobTitle} has been completed. Thank you for your participation.`,
+    actionUrl: `/candidate/interviews/${interviewId}`,
+    relatedInterviewId: interviewId,
+    idempotencyKey: generateIdempotencyKey("LIVE_INTERVIEW_COMPLETED", interviewId, candidateId),
+  });
+}
