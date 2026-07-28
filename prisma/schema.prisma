@@ -8,21 +8,18 @@ datasource db {
 }
 
 model Organization {
-  id                    String                 @id @default(uuid())
-  name                  String
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
-  auditLogs             AuditLog[]
-  candidates            Candidate[]
-  interviews            Interview[]
-  agents                InterviewAgent[]
-  jobs                  Job[]
-  users                 User[]
-  notifications         Notification[]
-  offers                Offer[]
-  liveVideoRooms        LiveVideoRoom[]
-  liveVideoParticipants LiveVideoParticipant[]
-  liveVideoAttendance   LiveVideoAttendance[]
+  id            String           @id @default(uuid())
+  name          String
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  auditLogs     AuditLog[]
+  candidates    Candidate[]
+  interviews    Interview[]
+  agents        InterviewAgent[]
+  jobs          Job[]
+  users         User[]
+  notifications Notification[]
+  offers        Offer[]
 }
 
 model User {
@@ -48,7 +45,6 @@ model User {
   offersUpdated         Offer[]                   @relation("OfferUpdatedBy")
   offerStatusChanges    OfferStatusHistory[]
   statusChanges         CandidateStatusHistory[]
-  liveVideoParticipants LiveVideoParticipant[]
   organization          Organization              @relation(fields: [organizationId], references: [id])
   role                  Role                      @relation(fields: [roleId], references: [id])
 
@@ -130,7 +126,6 @@ model Candidate {
   sessions             CandidateSession[]
   notifications        Notification[]             @relation("NotificationCandidate")
   offers               Offer[]
-  liveVideoParticipants LiveVideoParticipant[]
 
   @@unique([organizationId, email])
   @@index([email])
@@ -281,7 +276,6 @@ model Interview {
   invitationTokens         CandidateInvitationToken[]
   transcriptSegments       TranscriptSegment[]
   notifications            Notification[]
-  liveVideoRoom            LiveVideoRoom?
 
   @@index([status])
   @@index([scheduledAt])
@@ -593,8 +587,6 @@ enum CandidateStage {
 }
 
 enum InterviewType {
-  AI_VOICE
-  LIVE_VIDEO
   HR_SCREENING
   TECHNICAL
   SYSTEM_DESIGN
@@ -728,10 +720,6 @@ enum NotificationType {
   OFFER_ACCEPTED
   OFFER_DECLINED
   APPLICATION_STATUS_UPDATED
-  LIVE_INTERVIEW_INVITATION
-  LIVE_INTERVIEW_REMINDER
-  LIVE_INTERVIEW_STARTING_SOON
-  LIVE_INTERVIEW_COMPLETED
 }
 
 enum OfferStatus {
@@ -817,94 +805,5 @@ model CandidateStatusHistory {
   publishedBy   User                   @relation(fields: [publishedById], references: [id])
 
   @@index([applicationId])
-  @@index([createdAt])
-}
-
-enum LiveVideoRoomStatus {
-  CREATED
-  WAITING
-  ACTIVE
-  COMPLETED
-  CANCELLED
-}
-
-enum LiveVideoParticipantRole {
-  RECRUITER
-  CANDIDATE
-}
-
-enum LiveVideoAttendanceOutcome {
-  ATTENDED
-  NO_SHOW
-  CANCELLED
-  TECHNICAL_FAILURE
-}
-
-model LiveVideoRoom {
-  id                  String                      @id @default(uuid())
-  interviewId         String                      @unique
-  organizationId      String
-  liveroomId          String?                     @unique
-  status              LiveVideoRoomStatus         @default(CREATED)
-  createdAt           DateTime                    @default(now())
-  updatedAt           DateTime                    @updatedAt
-  startedAt           DateTime?
-  endedAt             DateTime?
-  interview           Interview                   @relation(fields: [interviewId], references: [id], onDelete: Cascade)
-  organization        Organization                @relation(fields: [organizationId], references: [id])
-  participants        LiveVideoParticipant[]
-  attendance          LiveVideoAttendance?
-
-  @@index([interviewId])
-  @@index([organizationId])
-  @@index([status])
-}
-
-model LiveVideoParticipant {
-  id               String                   @id @default(uuid())
-  roomId           String
-  organizationId   String
-  userId           String?
-  candidateId      String?
-  role             LiveVideoParticipantRole
-  identity         String
-  token            String
-  joinedAt         DateTime?
-  leftAt           DateTime?
-  disconnectReason String?
-  metadata         Json?
-  createdAt        DateTime                 @default(now())
-  updatedAt        DateTime                 @updatedAt
-  room             LiveVideoRoom            @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  organization     Organization             @relation(fields: [organizationId], references: [id])
-  user             User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  candidate        Candidate?               @relation(fields: [candidateId], references: [id], onDelete: SetNull)
-
-  @@index([roomId])
-  @@index([organizationId])
-  @@index([userId])
-  @@index([candidateId])
-}
-
-model LiveVideoAttendance {
-  id                String                      @id @default(uuid())
-  roomId            String                      @unique
-  organizationId    String
-  recruiterOutcome  LiveVideoAttendanceOutcome  @default(NO_SHOW)
-  candidateOutcome  LiveVideoAttendanceOutcome  @default(NO_SHOW)
-  recruiterJoinedAt DateTime?
-  candidateJoinedAt DateTime?
-  recruiterLeftAt   DateTime?
-  candidateLeftAt   DateTime?
-  sessionDuration   Int?
-  notes             String?
-  metadata          Json?
-  createdAt         DateTime                    @default(now())
-  updatedAt         DateTime                    @updatedAt
-  room              LiveVideoRoom               @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  organization      Organization                @relation(fields: [organizationId], references: [id])
-
-  @@index([roomId])
-  @@index([organizationId])
   @@index([createdAt])
 }
