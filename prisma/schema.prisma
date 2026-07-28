@@ -19,29 +19,34 @@ model Organization {
   jobs          Job[]
   users         User[]
   notifications Notification[]
+  offers        Offer[]
 }
 
 model User {
-  id                 String                    @id @default(uuid())
-  organizationId     String
-  email              String                    @unique
-  passwordHash       String?
-  name               String
-  isActive           Boolean                   @default(true)
-  roleId             String
-  createdAt          DateTime                  @default(now())
-  updatedAt          DateTime                  @updatedAt
-  deletedAt          DateTime?
-  auditLogEntries    AuditLog[]
-  applications       CandidateJobApplication[] @relation("ApplicationRecruiter")
-  humanDecisions     HumanDecision[]
-  interviewsAssigned Interview[]               @relation("InterviewInterviewer")
-  managedJobs        Job[]                     @relation("JobHiringManager")
-  recruitedJobs      Job[]                     @relation("JobRecruiter")
-  recruiterNotes     RecruiterNote[]
-  notifications      Notification[]            @relation("NotificationUser")
-  organization       Organization              @relation(fields: [organizationId], references: [id])
-  role               Role                      @relation(fields: [roleId], references: [id])
+  id                    String                    @id @default(uuid())
+  organizationId        String
+  email                 String                    @unique
+  passwordHash          String?
+  name                  String
+  isActive              Boolean                   @default(true)
+  roleId                String
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+  deletedAt             DateTime?
+  auditLogEntries       AuditLog[]
+  applications          CandidateJobApplication[] @relation("ApplicationRecruiter")
+  humanDecisions        HumanDecision[]
+  interviewsAssigned    Interview[]               @relation("InterviewInterviewer")
+  managedJobs           Job[]                     @relation("JobHiringManager")
+  recruitedJobs         Job[]                     @relation("JobRecruiter")
+  recruiterNotes        RecruiterNote[]
+  notifications         Notification[]            @relation("NotificationUser")
+  offersCreated         Offer[]                   @relation("OfferCreatedBy")
+  offersUpdated         Offer[]                   @relation("OfferUpdatedBy")
+  offerStatusChanges    OfferStatusHistory[]
+  statusChanges         CandidateStatusHistory[]
+  organization          Organization              @relation(fields: [organizationId], references: [id])
+  role                  Role                      @relation(fields: [roleId], references: [id])
 
   @@index([email])
   @@index([organizationId])
@@ -88,6 +93,7 @@ model Job {
   updatedAt         DateTime                  @updatedAt
   deletedAt         DateTime?
   applications      CandidateJobApplication[]
+  offers            Offer[]
   hiringManager     User?                     @relation("JobHiringManager", fields: [hiringManagerId], references: [id])
   organization      Organization              @relation(fields: [organizationId], references: [id])
   recruiter         User?                     @relation("JobRecruiter", fields: [recruiterId], references: [id])
@@ -119,6 +125,7 @@ model Candidate {
   loginChallenges    CandidateLoginChallenge[]
   sessions           CandidateSession[]
   notifications      Notification[]             @relation("NotificationCandidate")
+  offers             Offer[]
 
   @@unique([organizationId, email])
   @@index([email])
@@ -185,21 +192,28 @@ model Notification {
 }
 
 model CandidateJobApplication {
-  id          String         @id @default(uuid())
-  candidateId String
-  jobId       String
-  stage       CandidateStage @default(APPLIED)
-  recruiterId String?
-  appliedAt   DateTime       @default(now())
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  deletedAt   DateTime?
-  candidate   Candidate      @relation(fields: [candidateId], references: [id])
-  job         Job            @relation(fields: [jobId], references: [id])
-  recruiter   User?          @relation("ApplicationRecruiter", fields: [recruiterId], references: [id])
-  interviews  Interview[]
+  id                              String                   @id @default(uuid())
+  candidateId                     String
+  jobId                           String
+  stage                           CandidateStage           @default(APPLIED)
+  candidateVisibleStatus          CandidateVisibleStatus?
+  candidateVisibleStatusUpdatedAt DateTime?
+  candidateVisibleStatusPublishedAt DateTime?
+  recruiterId                     String?
+  appliedAt                       DateTime                 @default(now())
+  createdAt                       DateTime                 @default(now())
+  updatedAt                       DateTime                 @updatedAt
+  deletedAt                       DateTime?
+  candidate                       Candidate                @relation(fields: [candidateId], references: [id])
+  job                             Job                      @relation(fields: [jobId], references: [id])
+  recruiter                       User?                    @relation("ApplicationRecruiter", fields: [recruiterId], references: [id])
+  interviews                      Interview[]
+  offer                           Offer?
+  statusHistory                   CandidateStatusHistory[]
 
   @@unique([candidateId, jobId])
+  @@index([candidateVisibleStatus])
+  @@index([candidateVisibleStatusPublishedAt])
 }
 
 model InterviewTemplate {
@@ -702,4 +716,94 @@ enum NotificationType {
   CANDIDATE_REQUIRES_REVIEW
   INTERVIEW_EXPIRED
   EMAIL_DELIVERY_FAILED
+  OFFER_SENT
+  OFFER_ACCEPTED
+  OFFER_DECLINED
+  APPLICATION_STATUS_UPDATED
+}
+
+enum OfferStatus {
+  PREPARATION
+  SENT
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  WITHDRAWN
+}
+
+enum CandidateVisibleStatus {
+  APPLICATION_RECEIVED
+  UNDER_REVIEW
+  INTERVIEW_SCHEDULED
+  INTERVIEW_COMPLETED
+  SELECTED_FOR_NEXT_ROUND
+  OFFER_IN_PROGRESS
+  OFFER_SENT
+  HIRED
+  NOT_SELECTED
+  WITHDRAWN
+}
+
+model Offer {
+  id              String           @id @default(uuid())
+  candidateId     String
+  jobId           String
+  organizationId  String
+  status          OfferStatus      @default(PREPARATION)
+  sentAt          DateTime?
+  expiryDate      DateTime?
+  responseDate    DateTime?
+  createdById     String
+  updatedById     String
+  notes           String?
+  isPublic        Boolean          @default(false)
+  publicMessage   String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  candidate       Candidate        @relation(fields: [candidateId], references: [id])
+  job             Job              @relation(fields: [jobId], references: [id])
+  organization    Organization     @relation(fields: [organizationId], references: [id])
+  createdBy       User             @relation("OfferCreatedBy", fields: [createdById], references: [id])
+  updatedBy       User             @relation("OfferUpdatedBy", fields: [updatedById], references: [id])
+  statusHistory   OfferStatusHistory[]
+  application     CandidateJobApplication @relation(fields: [candidateId, jobId], references: [candidateId, jobId])
+
+  @@unique([candidateId, jobId])
+  @@index([organizationId])
+  @@index([candidateId])
+  @@index([jobId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OfferStatusHistory {
+  id         String       @id @default(uuid())
+  offerId    String
+  fromStatus OfferStatus?
+  toStatus   OfferStatus
+  changedById String
+  reason     String?
+  metadata   Json?
+  createdAt  DateTime     @default(now())
+  offer      Offer        @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  changedBy  User         @relation(fields: [changedById], references: [id])
+
+  @@index([offerId])
+  @@index([createdAt])
+}
+
+model CandidateStatusHistory {
+  id            String                 @id @default(uuid())
+  applicationId String
+  fromStatus    CandidateVisibleStatus?
+  toStatus      CandidateVisibleStatus
+  publishedById  String
+  message       String?
+  metadata      Json?
+  createdAt     DateTime               @default(now())
+  application   CandidateJobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  publishedBy   User                   @relation(fields: [publishedById], references: [id])
+
+  @@index([applicationId])
+  @@index([createdAt])
 }
