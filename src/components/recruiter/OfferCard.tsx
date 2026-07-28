@@ -6,34 +6,28 @@ import { Card } from "@/components/ui/Card";
 import type { OfferStatus } from "@/generated/prisma/client";
 
 interface OfferCardProps {
-  offerId: string;
   status: OfferStatus;
   candidateName: string;
   jobTitle: string;
-  createdAt: Date;
   sentAt?: Date | null;
   expiryDate?: Date | null;
   responseDate?: Date | null;
   publicMessage?: string | null;
   notes?: string | null;
-  onCreateOffer?: () => Promise<void>;
   onSendOffer?: (expiryDate: Date, message?: string) => Promise<void>;
   onWithdraw?: () => Promise<void>;
   isLoading?: boolean;
 }
 
 export function OfferCard({
-  offerId,
   status,
   candidateName,
   jobTitle,
-  createdAt,
   sentAt,
   expiryDate,
   responseDate,
   publicMessage,
   notes,
-  onCreateOffer,
   onSendOffer,
   onWithdraw,
   isLoading = false,

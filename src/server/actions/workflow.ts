@@ -2,6 +2,7 @@
 
 import { randomUUID } from "crypto";
 import { z } from "zod";
+import type { CandidateVisibleStatus, OfferStatus } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { requireOrgSession } from "@/server/permissions";
 import { PERMISSIONS } from "@/server/permission-map";
@@ -10,8 +11,6 @@ import { writeAuditLog } from "@/server/audit";
 import { RecordNotFoundError } from "@/server/org-scope";
 import {
   validateCandidateStatusTransition,
-  validateInternalTransition,
-  suggestCandidateStatusForStage,
 } from "@/server/workflow/transitions";
 import {
   notifyStatusUpdated,
@@ -104,7 +103,7 @@ export async function publishCandidateStatus(
     // Validate transition
     const error = validateCandidateStatusTransition(
       application.candidateVisibleStatus,
-      status as any,
+      status as CandidateVisibleStatus,
     );
     if (error) {
       return { ok: false, error };
@@ -115,7 +114,7 @@ export async function publishCandidateStatus(
       const updated = await tx.candidateJobApplication.update({
         where: { id: applicationId },
         data: {
-          candidateVisibleStatus: status as any,
+          candidateVisibleStatus: status as CandidateVisibleStatus,
           candidateVisibleStatusUpdatedAt: new Date(),
           candidateVisibleStatusPublishedAt: new Date(),
         },
@@ -139,7 +138,7 @@ export async function publishCandidateStatus(
         data: {
           applicationId,
           fromStatus: application.candidateVisibleStatus,
-          toStatus: status as any,
+          toStatus: status as CandidateVisibleStatus,
           publishedById: session.user.id,
           message,
         },
@@ -344,13 +343,11 @@ export async function sendOffer(input: unknown): Promise<ActionResult<{ offerId:
       );
 
       await sendOfferEmail({
-        organizationId,
         candidateEmail: offer.candidate.email,
         candidateName: offer.candidate.fullName,
         jobTitle: offer.job.title,
         offerExpiryDate: expiryDate,
         publicMessage,
-        offerId,
       });
     } catch (err) {
       console.error("[workflow] Failed to send offer notification/email:", err);
@@ -370,20 +367,11 @@ export async function recordOfferResponse(
   input: unknown,
 ): Promise<ActionResult<{ offerId: string; status: string }>> {
   try {
-    // Candidate is authenticated but action requires candidate ownership
-    const token = "candidate-session"; // Would be derived from request context
-    const offerId = (input as any)?.offerId;
-
-    if (!offerId) {
-      return { ok: false, error: "Offer ID is required." };
-    }
-
     const parsed = recordOfferResponseSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
     }
-    const { accepted, candidateMessage } = parsed.data;
-    const correlationId = randomUUID();
+    const { offerId, accepted, candidateMessage } = parsed.data;
 
     const offer = await db.offer.findUnique({
       where: { id: offerId },
@@ -416,7 +404,7 @@ export async function recordOfferResponse(
       const updated = await tx.offer.update({
         where: { id: offerId },
         data: {
-          status: newStatus as any,
+          status: newStatus as OfferStatus,
           responseDate: new Date(),
           updatedById: offer.candidateId, // Candidate is the actor
           notes: candidateMessage ? `Candidate: ${candidateMessage}` : undefined,
@@ -428,7 +416,7 @@ export async function recordOfferResponse(
         data: {
           offerId,
           fromStatus: "SENT",
-          toStatus: newStatus as any,
+          toStatus: newStatus as OfferStatus,
           changedById: offer.candidateId,
           reason: candidateMessage,
         },

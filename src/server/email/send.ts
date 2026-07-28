@@ -5,17 +5,14 @@
 import "server-only";
 
 import { getEmailService } from "@/server/email/email-service";
-import { appendAuditLog } from "@/server/audit";
 import { db } from "@/server/db";
 
 export interface SendOfferEmailInput {
-  organizationId: string;
   candidateEmail: string;
   candidateName: string;
   jobTitle: string;
   offerExpiryDate: Date;
   publicMessage?: string;
-  offerId: string;
 }
 
 /**
@@ -24,13 +21,11 @@ export interface SendOfferEmailInput {
  */
 export async function sendOfferEmail(input: SendOfferEmailInput): Promise<void> {
   const {
-    organizationId,
     candidateEmail,
     candidateName,
     jobTitle,
     offerExpiryDate,
     publicMessage,
-    offerId,
   } = input;
 
   const expiryDate = new Date(offerExpiryDate).toLocaleDateString("en-US", {

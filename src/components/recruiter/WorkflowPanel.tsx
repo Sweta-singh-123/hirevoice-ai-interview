@@ -17,7 +17,6 @@ interface WorkflowPanelProps {
 }
 
 export function WorkflowPanel({
-  applicationId,
   currentStage,
   currentVisibleStatus,
   candidateName,
@@ -138,7 +137,6 @@ export function WorkflowPanel({
       {/* Status Publish Modal */}
       {showStatusPublish && currentVisibleStatus && (
         <StatusPublishDialog
-          currentStatus={currentVisibleStatus}
           allowedTransitions={allowedStatusTransitions}
           candidateName={candidateName}
           onPublish={(status, message) => {
@@ -153,13 +151,11 @@ export function WorkflowPanel({
 }
 
 function StatusPublishDialog({
-  currentStatus,
   allowedTransitions,
   candidateName,
   onPublish,
   onCancel,
 }: {
-  currentStatus: CandidateVisibleStatus;
   allowedTransitions: CandidateVisibleStatus[];
   candidateName: string;
   onPublish: (status: CandidateVisibleStatus, message?: string) => void;

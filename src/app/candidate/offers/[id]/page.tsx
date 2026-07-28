@@ -131,8 +131,8 @@ export default function OfferDetailPage() {
             {showConfirmDialog === "accept" && (
               <>
                 <p className="text-sm text-muted mb-4">
-                  By accepting this offer, you're confirming your interest in
-                  the position. We'll reach out with next steps.
+                  By accepting this offer, you&apos;re confirming your interest in
+                  the position. We&apos;ll reach out with next steps.
                 </p>
                 <div className="mb-4">
                   <label className="block text-sm font-medium mb-2">

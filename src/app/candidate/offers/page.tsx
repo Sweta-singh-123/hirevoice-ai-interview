@@ -62,7 +62,7 @@ export default async function CandidateOffersPage() {
         <div className="flex flex-col gap-6">
           <div className="space-y-2">
             <h1 className="text-3xl font-bold">My Offers</h1>
-            <p className="text-muted">Job offers you've received</p>
+            <p className="text-muted">Job offers you&apos;ve received</p>
           </div>
           <Card className="p-12 text-center">
             <p className="text-muted">No offers yet</p>

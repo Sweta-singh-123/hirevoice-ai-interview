@@ -1,15 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { db } from "@/server/db";
-import {
-  publishCandidateStatus,
-  beginOfferPreparation,
-  sendOffer,
-  recordOfferResponse,
-  markCandidateWithdrawn,
-  reopenApplication,
-} from "@/server/actions/workflow";
+import { describe, it, expect } from "vitest";
 import { validateInternalTransition, validateCandidateStatusTransition } from "@/server/workflow/transitions";
-import type { CandidateStage, CandidateVisibleStatus } from "@/generated/prisma/client";
+import type { CandidateVisibleStatus } from "@/generated/prisma/client";
 
 // Note: These are integration tests and would require proper mocking/setup in a real environment
 describe("Workflow transitions", () => {
