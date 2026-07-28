@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { CandidateStage, CandidateVisibleStatus } from "@/generated/prisma";
+import type { CandidateStage, CandidateVisibleStatus } from "@/generated/prisma/client";
 
 /**
  * Workflow state machine rules for hiring pipeline.

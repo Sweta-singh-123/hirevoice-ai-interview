@@ -4,6 +4,7 @@
 
 import "server-only";
 
+import { db } from "@/server/db";
 import { createCandidateNotification, createStaffNotification } from "./notification-service";
 import { notificationTemplates } from "./notification-templates";
 import type { NotificationType } from "@/generated/prisma/client";
@@ -207,4 +208,73 @@ export async function notifyStatusUpdated(
     metadata: { statusLabel },
     idempotencyKey: generateIdempotencyKey("STATUS_UPDATED", candidateId, candidateId),
   });
+}
+
+/**
+ * Notify candidate that an offer has been sent.
+ */
+export async function notifyOfferSent(
+  organizationId: string,
+  candidateId: string,
+  offerId: string,
+  jobTitle: string,
+): Promise<void> {
+  await createCandidateNotification(organizationId, candidateId, {
+    type: "OFFER_SENT",
+    title: notificationTemplates.OFFER_SENT.getTitle(jobTitle),
+    message: notificationTemplates.OFFER_SENT.getMessage(jobTitle),
+    actionUrl: `/candidate/offers/${offerId}`,
+    metadata: { offerId },
+    idempotencyKey: generateIdempotencyKey("OFFER_SENT", offerId, candidateId),
+  });
+}
+
+/**
+ * Notify recruiter that candidate accepted an offer.
+ */
+export async function notifyOfferAccepted(
+  organizationId: string,
+  candidateId: string,
+  offerId: string,
+  jobTitle: string,
+): Promise<void> {
+  // Get recruiter/hiring manager for the job (simplified: notify any staff)
+  const staff = await db.user.findFirst({
+    where: { organizationId },
+  });
+
+  if (staff) {
+    await createStaffNotification(organizationId, staff.id, {
+      type: "OFFER_ACCEPTED",
+      title: notificationTemplates.OFFER_ACCEPTED.getTitle(jobTitle),
+      message: notificationTemplates.OFFER_ACCEPTED.getMessage(jobTitle),
+      metadata: { offerId },
+      idempotencyKey: generateIdempotencyKey("OFFER_ACCEPTED", offerId, staff.id),
+    });
+  }
+}
+
+/**
+ * Notify recruiter that candidate declined an offer.
+ */
+export async function notifyOfferDeclined(
+  organizationId: string,
+  candidateId: string,
+  offerId: string,
+  jobTitle: string,
+): Promise<void> {
+  // Get recruiter/hiring manager for the job (simplified: notify any staff)
+  const staff = await db.user.findFirst({
+    where: { organizationId },
+  });
+
+  if (staff) {
+    await createStaffNotification(organizationId, staff.id, {
+      type: "OFFER_DECLINED",
+      title: notificationTemplates.OFFER_DECLINED.getTitle(jobTitle),
+      message: notificationTemplates.OFFER_DECLINED.getMessage(jobTitle),
+      metadata: { offerId },
+      idempotencyKey: generateIdempotencyKey("OFFER_DECLINED", offerId, staff.id),
+    });
+  }
 }

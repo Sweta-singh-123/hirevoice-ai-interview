@@ -91,4 +91,28 @@ export const notificationTemplates = {
     getMessage: (recipientEmail: string, type: string) =>
       `Failed to send ${type} email to ${recipientEmail}. Please resend manually.`,
   },
+
+  OFFER_SENT: {
+    getTitle: (jobTitle: string) => `Offer for ${jobTitle}`,
+    getMessage: (jobTitle: string) =>
+      `An offer for the ${jobTitle} position has been sent to you. Please review and respond within the deadline.`,
+  },
+
+  OFFER_ACCEPTED: {
+    getTitle: (jobTitle: string) => `Offer accepted for ${jobTitle}`,
+    getMessage: (jobTitle: string) =>
+      `Congratulations! The candidate has accepted the ${jobTitle} position.`,
+  },
+
+  OFFER_DECLINED: {
+    getTitle: (jobTitle: string) => `Offer declined for ${jobTitle}`,
+    getMessage: (jobTitle: string) =>
+      `The candidate has declined the ${jobTitle} offer.`,
+  },
+
+  APPLICATION_STATUS_UPDATED: {
+    getTitle: () => `Application status updated`,
+    getMessage: (statusLabel: string) =>
+      `Your application status has been updated to: ${statusLabel}.`,
+  },
 } as const;
