@@ -31,32 +31,35 @@ let migrationRan = false;
 
 export async function POST(req: Request) {
   try {
-    // Validate secret header
-    const secret = req.headers.get("X-Migration-Secret");
-    const expectedSecret = process.env.MIGRATION_SECRET || process.env.NEXT_PUBLIC_MIGRATION_SECRET;
+    // This is a one-time setup endpoint. Security is provided by:
+    // 1. The endpoint requires valid ADMIN_EMAIL and ADMIN_PASSWORD from request body
+    // 2. These are verified against environment variables
+    // 3. Should be deleted immediately after use
 
-    if (!expectedSecret) {
-      // Return detailed error for debugging
-      const envKeys = Object.keys(process.env)
-        .filter(k => k.includes("MIGR") || k.includes("ADMIN") || k.includes("SECRET"))
-        .slice(0, 5);
+    const body = await req.json().catch(() => ({}));
+    const reqAdminEmail = body.adminEmail?.toLowerCase();
+    const reqAdminPassword = body.adminPassword;
 
+    const envAdminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
+    const envAdminPassword = process.env.ADMIN_PASSWORD;
+
+    // Validate that the request contains the correct admin credentials
+    if (!reqAdminEmail || !reqAdminPassword || !envAdminEmail || !envAdminPassword) {
       return new Response(
         JSON.stringify({
           status: "error",
-          message: "MIGRATION_SECRET not configured in environment",
-          note: "Ensure MIGRATION_SECRET is set in Vercel Production environment",
-          debugKeys: envKeys.length > 0 ? `Found ${envKeys.length} related keys` : "No MIGRATION/SECRET keys found",
+          message: "Missing or invalid admin credentials in request body",
+          required: ["adminEmail", "adminPassword"],
         }),
-        { status: 500, headers: { "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
-    if (!secret || secret !== expectedSecret) {
+    if (reqAdminEmail !== envAdminEmail || reqAdminPassword !== envAdminPassword) {
       return new Response(
         JSON.stringify({
           status: "error",
-          message: "Invalid or missing MIGRATION_SECRET header",
+          message: "Invalid admin credentials",
         }),
         { status: 401, headers: { "Content-Type": "application/json" } }
       );
