@@ -44,7 +44,7 @@ function isUniqueConstraintViolation(error: unknown): boolean {
  * migrated database where `npx prisma db seed` was never run. Idempotent —
  * safe to call on every invocation.
  */
-async function ensureStaffRolesSeeded(): Promise<void> {
+export async function ensureStaffRolesSeeded(): Promise<void> {
   const permissions = await Promise.all(
     ALL_PERMISSIONS.map((key) =>
       db.permission.upsert({
