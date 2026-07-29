@@ -33,13 +33,20 @@ export async function POST(req: Request) {
   try {
     // Validate secret header
     const secret = req.headers.get("X-Migration-Secret");
-    const expectedSecret = process.env.MIGRATION_SECRET;
+    const expectedSecret = process.env.MIGRATION_SECRET || process.env.NEXT_PUBLIC_MIGRATION_SECRET;
 
     if (!expectedSecret) {
+      // Return detailed error for debugging
+      const envKeys = Object.keys(process.env)
+        .filter(k => k.includes("MIGR") || k.includes("ADMIN") || k.includes("SECRET"))
+        .slice(0, 5);
+
       return new Response(
         JSON.stringify({
           status: "error",
           message: "MIGRATION_SECRET not configured in environment",
+          note: "Ensure MIGRATION_SECRET is set in Vercel Production environment",
+          debugKeys: envKeys.length > 0 ? `Found ${envKeys.length} related keys` : "No MIGRATION/SECRET keys found",
         }),
         { status: 500, headers: { "Content-Type": "application/json" } }
       );
