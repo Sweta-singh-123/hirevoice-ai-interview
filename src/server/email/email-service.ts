@@ -158,7 +158,7 @@ class EmailService {
   private renderInterviewInvitationTemplate(
     data: InterviewInvitationEmailData,
   ): string {
-    const interviewLink = `${this.config.appBaseUrl}/candidate/invite/${data.inviteToken}`;
+    const accessUrl = `${this.config.appBaseUrl}/interview/access`;
     const dateTime = new Date(data.scheduledAt).toLocaleString("en-US", {
       timeZone: data.timezone,
       year: "numeric",
@@ -168,6 +168,9 @@ class EmailService {
       minute: "2-digit",
       timeZoneName: "short",
     });
+
+    // inviteToken now contains the UID
+    const uid = data.inviteToken;
 
     return `
       <!DOCTYPE html>
@@ -184,6 +187,9 @@ class EmailService {
             .detail-item { margin: 10px 0; }
             .detail-label { font-weight: 600; color: #333; }
             .detail-value { color: #666; margin-left: 10px; }
+            .uid-box { background: #fff3e0; border: 2px solid #ff9800; padding: 15px; margin: 20px 0; border-radius: 4px; text-align: center; }
+            .uid-label { font-size: 12px; color: #666; margin-bottom: 8px; }
+            .uid-code { font-size: 28px; font-weight: bold; letter-spacing: 2px; font-family: monospace; color: #d32f2f; }
             .cta-button { display: inline-block; background: #d32f2f; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; margin: 20px 0; font-weight: 600; }
             .requirements { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 15px; margin: 20px 0; border-radius: 4px; }
             .requirements h3 { margin-top: 0; color: #1976d2; }
@@ -215,6 +221,25 @@ class EmailService {
               </div>
             </div>
 
+            <div class="uid-box">
+              <div class="uid-label">Your Interview UID</div>
+              <div class="uid-code">${uid}</div>
+            </div>
+
+            <div style="text-align: center; margin: 20px 0;">
+              <p style="margin-bottom: 10px;"><strong>To start your interview:</strong></p>
+              <ol style="text-align: left; display: inline-block;">
+                <li>Go to <a href="${accessUrl}">${accessUrl}</a></li>
+                <li>Enter your UID: <code style="background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-weight: bold;">${uid}</code></li>
+                <li>Enter your email address</li>
+                <li>Verify with the code sent to your email</li>
+              </ol>
+            </div>
+
+            <div style="text-align: center; margin: 20px 0;">
+              <a href="${accessUrl}" class="cta-button">Go to Interview Access</a>
+            </div>
+
             <div class="requirements">
               <h3>Requirements</h3>
               <ul style="margin: 10px 0; padding-left: 20px;">
@@ -224,14 +249,6 @@ class EmailService {
                 <li>Modern web browser</li>
               </ul>
             </div>
-
-            <div style="text-align: center;">
-              <a href="${interviewLink}" class="cta-button">Start Interview</a>
-            </div>
-
-            <p style="text-align: center; color: #666; font-size: 14px;">
-              Or copy this link: <code style="background: #f5f5f5; padding: 2px 6px; border-radius: 3px;">${interviewLink}</code>
-            </p>
 
             <p>If you have questions or need to reschedule, please reach out to our team.</p>
 

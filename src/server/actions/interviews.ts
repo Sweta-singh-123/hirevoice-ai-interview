@@ -164,6 +164,7 @@ export async function scheduleInterview(
               job: true,
             },
           },
+          uid: true,
         },
       });
 
@@ -171,33 +172,110 @@ export async function scheduleInterview(
         const candidate = fullInterview.application.candidate;
         const job = fullInterview.application.job;
 
-        // Create invitation token
-        const inviteToken = await createInvitationToken(
-          interview.id,
-          candidate.id,
-        );
-
-        // Send invitation email
-        const emailService = getEmailService();
-        const emailResult = await emailService.sendInterviewInvitation({
-          candidateName: candidate.fullName,
-          email: candidate.email,
-          jobRole: job?.title || "Position",
-          scheduledAt: data.scheduledAt,
-          timezone: data.timezone || "UTC",
-          durationMinutes: data.durationMinutes,
-          interviewType: data.interviewType,
-          recruiterName: session.user.name || "Recruiter",
-          inviteToken,
-          appBaseUrl: process.env.APP_BASE_URL || "http://localhost:3000",
+        // Create Invitation record to track email status
+        const invitationRecord = await db.invitation.create({
+          data: {
+            interviewId: interview.id,
+            channel: "EMAIL",
+            status: "PENDING",
+          },
         });
 
-        await logEmailSend("interview-invitation", candidate.email, emailResult, {
-          interviewId: interview.id,
-          candidateId: candidate.id,
-        });
+        try {
+          // Generate UID if not already generated (it should be generated during scheduling)
+          let uid: string | null = fullInterview.uid?.uid ?? null;
 
-        // Send in-app notification
+          if (!uid) {
+            // If UID wasn't generated yet, generate it now
+            const generatedUid = await generateUniqueInterviewUid();
+            const expiresAt =
+              fullInterview.expiryDate ??
+              new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days default
+
+            const uidRecord = await db.interviewUID.create({
+              data: {
+                interviewId: interview.id,
+                uid: generatedUid,
+                expiresAt,
+              },
+            });
+            uid = uidRecord.uid;
+          }
+
+          // Send invitation email with UID included
+          const emailService = getEmailService();
+          const accessUrl = `${process.env.APP_BASE_URL || "http://localhost:3000"}/interview/access`;
+
+          const emailResult = await emailService.sendInterviewInvitation({
+            candidateName: candidate.fullName,
+            email: candidate.email,
+            jobRole: job?.title || "Position",
+            scheduledAt: data.scheduledAt,
+            timezone: data.timezone || "UTC",
+            durationMinutes: data.durationMinutes,
+            interviewType: data.interviewType,
+            recruiterName: session.user.name || "Recruiter",
+            inviteToken: uid, // Use the UID instead of invitation token
+            appBaseUrl: process.env.APP_BASE_URL || "http://localhost:3000",
+          });
+
+          await logEmailSend("interview-invitation", candidate.email, emailResult, {
+            interviewId: interview.id,
+            candidateId: candidate.id,
+            uid,
+          });
+
+          if (emailResult.ok) {
+            // Update invitation status to SENT
+            await db.invitation.update({
+              where: { id: invitationRecord.id },
+              data: {
+                status: "SENT",
+                sentAt: new Date(),
+              },
+            });
+
+            console.log("[Interview] Invitation email sent successfully", {
+              interviewId: interview.id,
+              candidateEmail: candidate.email,
+              uid,
+            });
+          } else {
+            // Email failed - update invitation status and save error
+            const errorCode = emailResult.code || "UNKNOWN_ERROR";
+            const errorMessage =
+              emailResult.error || "Failed to send email via Resend";
+
+            await db.invitation.update({
+              where: { id: invitationRecord.id },
+              data: {
+                status: "PENDING", // Keep as PENDING so it can be retried
+              },
+            });
+
+            console.error("[Interview] Invitation email failed", {
+              interviewId: interview.id,
+              candidateEmail: candidate.email,
+              errorCode,
+              errorMessage,
+            });
+          }
+        } catch (emailError) {
+          // Email sending exception - update invitation status
+          console.error("[Interview] Exception while sending invitation:", emailError);
+
+          const errorMessage =
+            emailError instanceof Error ? emailError.message : "Unknown error";
+
+          await db.invitation.update({
+            where: { id: invitationRecord.id },
+            data: {
+              status: "PENDING", // Keep as PENDING so it can be retried
+            },
+          });
+        }
+
+        // Send in-app notification (non-critical)
         try {
           await notifyInterviewAssigned(
             organizationId,
@@ -211,16 +289,10 @@ export async function scheduleInterview(
           console.error("[Interview] Failed to send notification:", notifError);
           // Don't fail the flow if notification fails
         }
-
-        console.log("[Interview] Invitation sent", {
-          interviewId: interview.id,
-          candidateEmail: candidate.email,
-          emailStatus: emailResult.ok ? "success" : emailResult.error,
-        });
       }
     } catch (emailError) {
       // Log email error but don't fail the interview creation
-      console.error("[Interview] Failed to send invitation email:", emailError);
+      console.error("[Interview] Failed in invitation flow:", emailError);
     }
 
     return { ok: true, data: { interviewId: interview.id } };
@@ -539,6 +611,145 @@ export async function cancelInterview(
     }
 
     return { ok: true, data: { interviewId } };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+export async function resendInvitation(
+  interviewId: string,
+): Promise<ActionResult<{ sentAt: string }>> {
+  try {
+    const { session, organizationId } = await requireOrgSession(PERMISSIONS.INTERVIEW_SCHEDULE);
+
+    const interview = await db.interview.findFirst({
+      where: { id: interviewId, organizationId },
+      include: {
+        application: {
+          include: {
+            candidate: true,
+            job: true,
+          },
+        },
+        uid: true,
+      },
+    });
+
+    if (!interview) {
+      throw new RecordNotFoundError("interview");
+    }
+
+    const candidate = interview.application.candidate;
+    const job = interview.application.job;
+
+    if (!candidate.email) {
+      return {
+        ok: false,
+        error: "Candidate email is not available",
+      };
+    }
+
+    // Generate UID if not already exists
+    let uid: string | null = interview.uid?.uid ?? null;
+
+    if (!uid) {
+      const generatedUid = await generateUniqueInterviewUid();
+      const expiresAt =
+        interview.expiryDate ??
+        new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      const uidRecord = await db.interviewUID.create({
+        data: {
+          interviewId,
+          uid: generatedUid,
+          expiresAt,
+        },
+      });
+      uid = uidRecord.uid;
+    }
+
+    // Find or create invitation record
+    let invitation = await db.invitation.findFirst({
+      where: { interviewId },
+    });
+
+    if (!invitation) {
+      invitation = await db.invitation.create({
+        data: {
+          interviewId,
+          channel: "EMAIL",
+          status: "PENDING",
+        },
+      });
+    }
+
+    // Send invitation email
+    const emailService = getEmailService();
+    const emailResult = await emailService.sendInterviewInvitation({
+      candidateName: candidate.fullName,
+      email: candidate.email,
+      jobRole: job?.title || "Position",
+      scheduledAt: interview.scheduledAt || new Date(),
+      timezone: interview.timezone || "UTC",
+      durationMinutes: interview.durationMinutes,
+      interviewType: interview.type,
+      recruiterName: session.user.name || "Recruiter",
+      inviteToken: uid,
+      appBaseUrl: process.env.APP_BASE_URL || "http://localhost:3000",
+    });
+
+    await logEmailSend("interview-invitation-resend", candidate.email, emailResult, {
+      interviewId,
+      candidateId: candidate.id,
+      uid,
+    });
+
+    if (emailResult.ok) {
+      const sentAt = new Date();
+      await db.invitation.update({
+        where: { id: invitation.id },
+        data: {
+          status: "SENT",
+          sentAt,
+        },
+      });
+
+      await writeAuditLog({
+        organizationId,
+        actorId: session.user.id,
+        action: "interview.invitation.resend",
+        entityType: "Interview",
+        entityId: interviewId,
+      });
+
+      console.log("[Interview] Invitation resent successfully", {
+        interviewId,
+        candidateEmail: candidate.email,
+        uid,
+      });
+
+      return { ok: true, data: { sentAt: sentAt.toISOString() } };
+    } else {
+      const errorMessage = emailResult.error || "Unknown email error";
+
+      await db.invitation.update({
+        where: { id: invitation.id },
+        data: {
+          status: "PENDING",
+        },
+      });
+
+      console.error("[Interview] Failed to resend invitation", {
+        interviewId,
+        candidateEmail: candidate.email,
+        error: errorMessage,
+      });
+
+      return {
+        ok: false,
+        error: `Failed to send email: ${errorMessage}`,
+      };
+    }
   } catch (error) {
     return toActionError(error);
   }
