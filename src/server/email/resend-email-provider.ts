@@ -33,7 +33,7 @@ export class ResendEmailProvider implements EmailProvider {
 
     try {
       const response = await this.client.emails.send({
-        from: input.to.includes("@") ? input.to : `noreply@enfec.com`,
+        from: input.from,
         to: input.to,
         subject: input.subject,
         html: input.html,
