@@ -501,10 +501,12 @@ export async function rescheduleInterview(
         candidateName: interview.application.candidate.fullName,
         email: interview.application.candidate.email,
         jobRole: interview.application.job.title,
+        oldScheduledAt: interview.scheduledAt || new Date(),
         newScheduledAt,
         newTimezone: interview.timezone || "UTC",
         durationMinutes: interview.durationMinutes || 45,
         inviteToken,
+        appBaseUrl: process.env.APP_BASE_URL || "http://localhost:3000",
       });
 
       await logEmailSend("interview-reschedule", interview.application.candidate.email, emailResult, {
