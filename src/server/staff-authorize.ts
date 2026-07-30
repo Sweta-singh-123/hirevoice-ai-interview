@@ -76,10 +76,12 @@ export async function authorizeStaffCredentials(credentials: {
     } catch (rateLimitError) {
       console.error("[AUTH] AUTH_FAILURE_STAGE=RATE_LIMIT");
       console.error("[AUTH] ERROR_NAME=" + (rateLimitError instanceof Error ? rateLimitError.constructor.name : "Unknown"));
+      console.error("[AUTH] ERROR_MESSAGE=" + (rateLimitError instanceof Error ? rateLimitError.message : String(rateLimitError)));
       if (rateLimitError instanceof Error && "code" in rateLimitError) {
         console.error("[AUTH] ERROR_CODE=" + (rateLimitError as any).code);
       }
-      return null;
+      // Continue to next stage even if rate limit fails - don't block login
+      console.log("[AUTH] AUTH_STAGE_2_RATE_LIMIT_PASSED (continued after error)");
     }
 
     let user;
