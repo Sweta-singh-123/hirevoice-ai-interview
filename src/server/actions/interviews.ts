@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "crypto";
-import { writeAuditLog } from "@/server/audit";
+import { writeAuditLog, appendAuditLog } from "@/server/audit";
 import { db } from "@/server/db";
 import { requireOrgSession } from "@/server/permissions";
 import { PERMISSIONS } from "@/server/permission-map";
@@ -222,7 +222,6 @@ export async function scheduleInterview(
           await logEmailSend("interview-invitation", candidate.email, emailResult, {
             interviewId: interview.id,
             candidateId: candidate.id,
-            uid,
           });
 
           if (emailResult.ok) {
@@ -701,7 +700,6 @@ export async function resendInvitation(
     await logEmailSend("interview-invitation-resend", candidate.email, emailResult, {
       interviewId,
       candidateId: candidate.id,
-      uid,
     });
 
     if (emailResult.ok) {
@@ -714,13 +712,18 @@ export async function resendInvitation(
         },
       });
 
-      await writeAuditLog({
-        organizationId,
-        actorId: session.user.id,
-        action: "interview.invitation.resend",
-        entityType: "Interview",
-        entityId: interviewId,
-      });
+      // Audit log for resend (fire and forget)
+      try {
+        await appendAuditLog({
+          organizationId,
+          actorId: session.user.id,
+          action: "interview.invitation.resend",
+          entityType: "Interview",
+          entityId: interviewId,
+        });
+      } catch (auditError) {
+        console.error("[Interview] Failed to log audit:", auditError);
+      }
 
       console.log("[Interview] Invitation resent successfully", {
         interviewId,
