@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { CopyUidButton } from "@/components/dashboard/CopyUidButton";
 import { FormStatusBanner } from "@/components/dashboard/FormStatusBanner";
+import { rescheduleInterview } from "@/server/actions/interviews";
 import type { Candidate, Interview, InterviewStatus, Job } from "@/lib/mock-data";
 import type { InterviewReport } from "@/lib/mock-reports";
 import type { TimelineEvent } from "@/lib/timelines";
@@ -55,12 +56,43 @@ export function InterviewDetailClient({
       ? "Not yet started"
       : `${questionsCompleted} of ${questionsTotal} questions`;
 
-  const handleConfirmReschedule = () => {
+  const [isRescheduling, setIsRescheduling] = useState(false);
+
+  const handleConfirmReschedule = async () => {
     if (!newDate || !newTime) return;
-    setRescheduleMessage(
-      `Reschedule requested for ${newDate} at ${newTime} (mock only — no invitation was sent).`,
-    );
-    setShowReschedule(false);
+
+    setIsRescheduling(true);
+    try {
+      const [year, month, day] = newDate.split("-");
+      const [hours, minutes] = newTime.split(":");
+      const newScheduledAt = new Date(
+        parseInt(year),
+        parseInt(month) - 1,
+        parseInt(day),
+        parseInt(hours),
+        parseInt(minutes)
+      );
+
+      const result = await rescheduleInterview({
+        interviewId: interview.id,
+        newScheduledAt,
+      });
+
+      if (result.ok) {
+        setRescheduleMessage(
+          `Interview rescheduled to ${newDate} at ${newTime}. Invitation email sent.`,
+        );
+        setNewDate("");
+        setNewTime("");
+      } else {
+        setRescheduleMessage(`Error: ${result.error}`);
+      }
+    } catch (error) {
+      setRescheduleMessage(`Error rescheduling interview: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setIsRescheduling(false);
+      setShowReschedule(false);
+    }
   };
 
   const handleConfirmCancel = () => {
@@ -223,16 +255,16 @@ export function InterviewDetailClient({
               </div>
             </div>
             <div className="mt-4 flex gap-3">
-              <Button variant="secondary" size="sm" onClick={() => setShowReschedule(false)}>
+              <Button variant="secondary" size="sm" onClick={() => setShowReschedule(false)} disabled={isRescheduling}>
                 Cancel
               </Button>
               <Button
                 variant="primary"
                 size="sm"
-                disabled={!newDate || !newTime}
+                disabled={!newDate || !newTime || isRescheduling}
                 onClick={handleConfirmReschedule}
               >
-                Confirm new schedule
+                {isRescheduling ? "Rescheduling..." : "Confirm new schedule"}
               </Button>
             </div>
           </div>
