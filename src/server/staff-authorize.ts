@@ -115,6 +115,8 @@ export async function authorizeStaffCredentials(credentials: {
       return null;
     }
 
+    console.log("[AUTH] Password hash in DB exists: true, length=" + user.passwordHash.length);
+
     let passwordMatches;
     try {
       passwordMatches = await bcrypt.compare(password, user.passwordHash);
@@ -124,6 +126,7 @@ export async function authorizeStaffCredentials(credentials: {
       return null;
     }
 
+    console.log("[AUTH] Password match result: " + passwordMatches);
     if (!passwordMatches) {
       console.log("[AUTH] AUTH_FAILURE_STAGE=PASSWORD_MATCH (no match)");
       return null;
