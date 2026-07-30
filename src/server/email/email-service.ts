@@ -18,6 +18,7 @@ import { getEmailConfig, validateEmailConfig } from "./email-config";
 import { consoleEmailProvider } from "./console-email-provider";
 import { getResendProvider } from "./resend-email-provider";
 import { InvalidEmailError } from "./email-errors";
+import { normalizeTimezone } from "./timezone-map";
 
 class EmailService {
   private provider: EmailProvider | null = null;
@@ -160,8 +161,9 @@ class EmailService {
     data: InterviewInvitationEmailData,
   ): string {
     const accessUrl = `${this.config.appBaseUrl}/interview/access`;
+    const normalizedTz = normalizeTimezone(data.timezone);
     const dateTime = new Date(data.scheduledAt).toLocaleString("en-US", {
-      timeZone: data.timezone,
+      timeZone: normalizedTz,
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -267,8 +269,9 @@ class EmailService {
     data: InterviewRescheduleEmailData,
   ): string {
     const interviewLink = `${this.config.appBaseUrl}/candidate/invite/${data.inviteToken}`;
+    const normalizedTz = normalizeTimezone(data.newTimezone);
     const newDateTime = new Date(data.newScheduledAt).toLocaleString("en-US", {
-      timeZone: data.newTimezone,
+      timeZone: normalizedTz,
       year: "numeric",
       month: "long",
       day: "numeric",
