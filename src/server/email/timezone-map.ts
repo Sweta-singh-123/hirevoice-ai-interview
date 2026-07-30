@@ -13,7 +13,6 @@ const TIMEZONE_MAP: Record<string, string> = {
   GMT: "UTC",
   BST: "Europe/London",
   CET: "Europe/Paris",
-  IST: "Asia/Kolkata",
   JST: "Asia/Tokyo",
   AEST: "Australia/Sydney",
   AEDT: "Australia/Sydney",
