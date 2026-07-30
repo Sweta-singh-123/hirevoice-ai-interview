@@ -30,49 +30,120 @@ export async function authorizeStaffCredentials(credentials: {
   email?: unknown;
   password?: unknown;
 }): Promise<StaffAuthorizedUser | null> {
-  if (!isDatabaseConfigured()) {
-    // Explicit, clear dev error — never a fake "always succeeds" stub.
-    throw new Error(
-      "Database is not configured for authentication. Set DATABASE_URL to enable staff sign-in.",
-    );
+  try {
+    console.log("[AUTH] AUTH_STAGE_1_LOGIN_STARTED");
+
+    if (!isDatabaseConfigured()) {
+      // Explicit, clear dev error — never a fake "always succeeds" stub.
+      throw new Error(
+        "Database is not configured for authentication. Set DATABASE_URL to enable staff sign-in.",
+      );
+    }
+
+    const email =
+      typeof credentials?.email === "string" ? credentials.email.trim().toLowerCase() : "";
+    const password = typeof credentials?.password === "string" ? credentials.password : "";
+    if (!email || !password) return null;
+
+    // Request-scoped, idempotent bootstrap — see ensureBootstrapAdmin() for
+    // why this can't live in a startup hook on Vercel. Runs before the user
+    // lookup below so a freshly-provisioned production database gets its
+    // bootstrap Admin created in time for the very first login attempt, no
+    // matter which instance serves it.
+    try {
+      await ensureBootstrapAdmin();
+      console.log("[AUTH] AUTH_STAGE_3_BOOTSTRAP_PASSED");
+    } catch (bootstrapError) {
+      console.error("[AUTH] AUTH_FAILURE_STAGE=BOOTSTRAP");
+      console.error("[AUTH] ERROR_NAME=" + (bootstrapError instanceof Error ? bootstrapError.constructor.name : "Unknown"));
+      if (bootstrapError instanceof Error && "code" in bootstrapError) {
+        console.error("[AUTH] ERROR_CODE=" + (bootstrapError as any).code);
+      }
+      return null;
+    }
+
+    // Keyed by the submitted email (hashed inside checkRateLimit — see
+    // src/server/rate-limit.ts) so repeated failed attempts against one
+    // account are bounded. Rejected silently as a normal login failure (not a
+    // distinct error) so the UI never reveals rate-limit state.
+    try {
+      const rate = await checkRateLimit(`staff-login:${email}`, LOGIN_ATTEMPT_LIMIT, LOGIN_ATTEMPT_WINDOW_MS);
+      if (!rate.allowed) {
+        console.log("[AUTH] AUTH_FAILURE_STAGE=RATE_LIMIT (allowed=false)");
+        return null;
+      }
+      console.log("[AUTH] AUTH_STAGE_2_RATE_LIMIT_PASSED");
+    } catch (rateLimitError) {
+      console.error("[AUTH] AUTH_FAILURE_STAGE=RATE_LIMIT");
+      console.error("[AUTH] ERROR_NAME=" + (rateLimitError instanceof Error ? rateLimitError.constructor.name : "Unknown"));
+      if (rateLimitError instanceof Error && "code" in rateLimitError) {
+        console.error("[AUTH] ERROR_CODE=" + (rateLimitError as any).code);
+      }
+      return null;
+    }
+
+    let user;
+    try {
+      user = await db.user.findUnique({
+        where: { email, deletedAt: null },
+        include: { role: { include: { permissions: true } } },
+      });
+      if (!user) {
+        console.log("[AUTH] AUTH_FAILURE_STAGE=USER_LOOKUP (user not found)");
+        return null;
+      }
+      console.log("[AUTH] AUTH_STAGE_4_USER_FOUND");
+    } catch (userLookupError) {
+      console.error("[AUTH] AUTH_FAILURE_STAGE=USER_LOOKUP");
+      console.error("[AUTH] ERROR_NAME=" + (userLookupError instanceof Error ? userLookupError.constructor.name : "Unknown"));
+      if (userLookupError instanceof Error && "code" in userLookupError) {
+        console.error("[AUTH] ERROR_CODE=" + (userLookupError as any).code);
+      }
+      return null;
+    }
+
+    if (!user.isActive) {
+      console.log("[AUTH] AUTH_FAILURE_STAGE=USER_ACTIVE (not active)");
+      return null;
+    }
+    console.log("[AUTH] AUTH_STAGE_5_USER_ACTIVE");
+
+    if (!user.passwordHash) {
+      console.log("[AUTH] AUTH_FAILURE_STAGE=PASSWORD_HASH (no hash)");
+      return null;
+    }
+
+    let passwordMatches;
+    try {
+      passwordMatches = await bcrypt.compare(password, user.passwordHash);
+    } catch (bcryptError) {
+      console.error("[AUTH] AUTH_FAILURE_STAGE=PASSWORD_COMPARE");
+      console.error("[AUTH] ERROR_NAME=" + (bcryptError instanceof Error ? bcryptError.constructor.name : "Unknown"));
+      return null;
+    }
+
+    if (!passwordMatches) {
+      console.log("[AUTH] AUTH_FAILURE_STAGE=PASSWORD_MATCH (no match)");
+      return null;
+    }
+    console.log("[AUTH] AUTH_STAGE_6_PASSWORD_MATCHED");
+
+    console.log("[AUTH] AUTH_STAGE_7_SESSION_CREATED");
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      organizationId: user.organizationId,
+      roleId: user.roleId,
+      roleName: user.role.name,
+      permissions: user.role.permissions.map((permission) => permission.key),
+    };
+  } catch (error) {
+    console.error("[AUTH] AUTH_FAILURE_STAGE=UNKNOWN");
+    console.error("[AUTH] ERROR_NAME=" + (error instanceof Error ? error.constructor.name : "Unknown"));
+    if (error instanceof Error && "code" in error) {
+      console.error("[AUTH] ERROR_CODE=" + (error as any).code);
+    }
+    return null;
   }
-
-  const email =
-    typeof credentials?.email === "string" ? credentials.email.trim().toLowerCase() : "";
-  const password = typeof credentials?.password === "string" ? credentials.password : "";
-  if (!email || !password) return null;
-
-  // Request-scoped, idempotent bootstrap — see ensureBootstrapAdmin() for
-  // why this can't live in a startup hook on Vercel. Runs before the user
-  // lookup below so a freshly-provisioned production database gets its
-  // bootstrap Admin created in time for the very first login attempt, no
-  // matter which instance serves it.
-  await ensureBootstrapAdmin();
-
-  // Keyed by the submitted email (hashed inside checkRateLimit — see
-  // src/server/rate-limit.ts) so repeated failed attempts against one
-  // account are bounded. Rejected silently as a normal login failure (not a
-  // distinct error) so the UI never reveals rate-limit state.
-  const rate = await checkRateLimit(`staff-login:${email}`, LOGIN_ATTEMPT_LIMIT, LOGIN_ATTEMPT_WINDOW_MS);
-  if (!rate.allowed) return null;
-
-  const user = await db.user.findUnique({
-    where: { email, deletedAt: null },
-    include: { role: { include: { permissions: true } } },
-  });
-
-  if (!user || !user.isActive || !user.passwordHash) return null;
-
-  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
-  if (!passwordMatches) return null;
-
-  return {
-    id: user.id,
-    email: user.email,
-    name: user.name,
-    organizationId: user.organizationId,
-    roleId: user.roleId,
-    roleName: user.role.name,
-    permissions: user.role.permissions.map((permission) => permission.key),
-  };
 }
