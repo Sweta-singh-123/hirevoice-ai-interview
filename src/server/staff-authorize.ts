@@ -45,6 +45,9 @@ export async function authorizeStaffCredentials(credentials: {
     const password = typeof credentials?.password === "string" ? credentials.password : "";
     if (!email || !password) return null;
 
+    console.log("[AUTH] Email received: " + email);
+    console.log("[AUTH] Password received: length=" + password.length + ", starts=" + password.substring(0, 5) + "..., ends=..." + password.substring(password.length - 5));
+
     // Request-scoped, idempotent bootstrap — see ensureBootstrapAdmin() for
     // why this can't live in a startup hook on Vercel. Runs before the user
     // lookup below so a freshly-provisioned production database gets its
