@@ -32,6 +32,7 @@ export interface EmailProvider {
 }
 
 export interface EmailInput {
+  from: string;
   to: string;
   subject: string;
   html: string;

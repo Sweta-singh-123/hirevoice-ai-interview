@@ -61,6 +61,7 @@ class EmailService {
 
     const emailInput: EmailInput = {
       ...input,
+      from: input.from || this.config.from,
       replyTo: input.replyTo || this.config.replyTo,
     };
 
