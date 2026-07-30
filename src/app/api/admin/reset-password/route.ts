@@ -7,42 +7,29 @@ const PASSWORD_HASH_COST = 10;
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
-    const adminEmail = body.adminEmail?.toLowerCase();
-    const adminPassword = body.adminPassword;
+    const newPassword = body.newPassword;
+    const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
 
-    const envAdminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-    const envAdminPassword = process.env.ADMIN_PASSWORD;
-
-    if (!adminEmail || !adminPassword || !envAdminEmail || !envAdminPassword) {
+    if (!newPassword || !adminEmail) {
       return new Response(
         JSON.stringify({
           status: "error",
-          message: "Missing required fields: adminEmail, adminPassword",
+          message: "Missing newPassword in request body",
         }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
-    if (adminEmail !== envAdminEmail || adminPassword !== envAdminPassword) {
-      return new Response(
-        JSON.stringify({
-          status: "error",
-          message: "Invalid admin credentials",
-        }),
-        { status: 401, headers: { "Content-Type": "application/json" } }
-      );
-    }
+    console.log("[reset-password] Creating password hash for:", adminEmail);
+    const passwordHash = await bcrypt.hash(newPassword, PASSWORD_HASH_COST);
 
-    console.log("[reset-password] Creating password hash...");
-    const passwordHash = await bcrypt.hash(adminPassword, PASSWORD_HASH_COST);
-
-    console.log("[reset-password] Updating user password...");
+    console.log("[reset-password] Updating user password in Vercel database...");
     const result = await db.user.update({
       where: { email: adminEmail },
       data: { passwordHash },
     });
 
-    console.log("[reset-password] ✓ Password updated successfully");
+    console.log("[reset-password] ✓ Password updated successfully in Vercel database");
     return new Response(
       JSON.stringify({
         status: "success",
