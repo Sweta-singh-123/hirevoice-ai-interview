@@ -439,6 +439,7 @@ export async function rescheduleInterview(
             job: true,
           },
         },
+        uid: true,
       },
     });
 
@@ -492,27 +493,38 @@ export async function rescheduleInterview(
       console.error("[Interview] Failed to send reschedule notification:", notifError);
     }
 
-    // Send updated invitation email
+    // Send rescheduled interview email
     try {
       const inviteToken = await createInvitationToken(interviewId, interview.application.candidateId);
       const emailService = getEmailService();
-      const emailResult = await emailService.sendInterviewInvitation({
+      const emailResult = await emailService.sendInterviewReschedule({
         candidateName: interview.application.candidate.fullName,
         email: interview.application.candidate.email,
         jobRole: interview.application.job.title,
-        scheduledAt: newScheduledAt,
-        timezone: interview.timezone || "UTC",
+        newScheduledAt,
+        newTimezone: interview.timezone || "UTC",
         durationMinutes: interview.durationMinutes || 45,
-        interviewType: interview.type,
-        recruiterName: session.user.name || "Recruiter",
         inviteToken,
-        appBaseUrl: process.env.APP_BASE_URL || "http://localhost:3000",
       });
 
       await logEmailSend("interview-reschedule", interview.application.candidate.email, emailResult, {
         interviewId,
         candidateId: interview.application.candidateId,
       });
+
+      if (emailResult.ok) {
+        console.log("[Interview] Reschedule email sent successfully", {
+          interviewId,
+          candidateEmail: interview.application.candidate.email,
+        });
+      } else {
+        console.error("[Interview] Reschedule email failed", {
+          interviewId,
+          candidateEmail: interview.application.candidate.email,
+          errorCode: emailResult.code,
+          errorMessage: emailResult.error,
+        });
+      }
     } catch (emailError) {
       console.error("[Interview] Failed to send reschedule email:", emailError);
     }
