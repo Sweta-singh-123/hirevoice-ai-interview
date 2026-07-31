@@ -17,7 +17,7 @@ export interface EmailConfig {
 
 export function getEmailConfig(): EmailConfig {
   const provider = (process.env.EMAIL_PROVIDER || "console") as EmailProviderName;
-  const from = process.env.EMAIL_FROM || "noreply@enfec.com";
+  const from = process.env.EMAIL_FROM || "onboarding@resend.dev";
   const replyTo = process.env.EMAIL_REPLY_TO;
   const appBaseUrl = process.env.APP_BASE_URL || "http://localhost:3000";
   const resendApiKey = process.env.RESEND_API_KEY;
