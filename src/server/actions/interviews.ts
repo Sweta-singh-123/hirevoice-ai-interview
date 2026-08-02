@@ -192,19 +192,30 @@ export async function scheduleInterview(
               fullInterview.expiryDate ??
               new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days default
 
-            const uidRecord = await db.interviewUID.create({
-              data: {
-                interviewId: interview.id,
-                uid: generatedUid,
-                expiresAt,
-              },
-            });
-            uid = uidRecord.uid;
+            try {
+              const uidRecord = await db.interviewUID.create({
+                data: {
+                  interviewId: interview.id,
+                  uid: generatedUid,
+                  expiresAt,
+                },
+              });
+              uid = uidRecord.uid;
+            } catch (uidError) {
+              console.error("[Interview] Failed to create interview UID:", uidError);
+              // Mark invitation as failed if we can't create the UID
+              await db.invitation.update({
+                where: { id: invitationRecord.id },
+                data: {
+                  status: "PENDING",
+                },
+              });
+              throw new Error("Failed to generate interview UID. Email not sent.");
+            }
           }
 
           // Send invitation email with UID included
           const emailService = getEmailService();
-          const accessUrl = `${process.env.APP_BASE_URL || "http://localhost:3000"}/interview/access`;
 
           const emailResult = await emailService.sendInterviewInvitation({
             candidateName: candidate.fullName,
@@ -262,9 +273,6 @@ export async function scheduleInterview(
         } catch (emailError) {
           // Email sending exception - update invitation status
           console.error("[Interview] Exception while sending invitation:", emailError);
-
-          const errorMessage =
-            emailError instanceof Error ? emailError.message : "Unknown error";
 
           await db.invitation.update({
             where: { id: invitationRecord.id },
