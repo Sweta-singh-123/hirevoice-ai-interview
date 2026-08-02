@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { CopyUidButton } from "@/components/dashboard/CopyUidButton";
 import { FormStatusBanner } from "@/components/dashboard/FormStatusBanner";
-import { rescheduleInterview } from "@/server/actions/interviews";
+import { rescheduleInterview, resendInvitation } from "@/server/actions/interviews";
 import type { Candidate, Interview, InterviewStatus, Job } from "@/lib/mock-data";
 import type { InterviewReport } from "@/lib/mock-reports";
 import type { TimelineEvent } from "@/lib/timelines";
@@ -45,6 +45,8 @@ export function InterviewDetailClient({
   const [newTime, setNewTime] = useState("");
   const [rescheduleMessage, setRescheduleMessage] = useState<string | null>(null);
   const [cancelMessage, setCancelMessage] = useState<string | null>(null);
+  const [invitationMessage, setInvitationMessage] = useState<string | null>(null);
+  const [isSendingInvitation, setIsSendingInvitation] = useState(false);
 
   const canReschedule = status === "Scheduled";
   const canCancel = status === "Scheduled" || status === "In Progress";
@@ -57,6 +59,24 @@ export function InterviewDetailClient({
       : `${questionsCompleted} of ${questionsTotal} questions`;
 
   const [isRescheduling, setIsRescheduling] = useState(false);
+
+  const handleSendInvitation = async () => {
+    setIsSendingInvitation(true);
+    try {
+      const result = await resendInvitation(interview.id);
+      if (result.ok) {
+        setInvitationMessage("Invitation email sent successfully!");
+      } else {
+        setInvitationMessage(`Error: ${result.error}`);
+      }
+    } catch (error) {
+      setInvitationMessage(
+        `Error sending invitation: ${error instanceof Error ? error.message : String(error)}`
+      );
+    } finally {
+      setIsSendingInvitation(false);
+    }
+  };
 
   const handleConfirmReschedule = async () => {
     if (!newDate || !newTime) return;
@@ -117,6 +137,12 @@ export function InterviewDetailClient({
 
       {rescheduleMessage ? <FormStatusBanner variant="success" message={rescheduleMessage} /> : null}
       {cancelMessage ? <FormStatusBanner variant="error" message={cancelMessage} /> : null}
+      {invitationMessage ? (
+        <FormStatusBanner
+          variant={invitationMessage.includes("Error") ? "error" : "success"}
+          message={invitationMessage}
+        />
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="bg-white lg:col-span-2">
@@ -211,6 +237,15 @@ export function InterviewDetailClient({
               Report not available yet
             </Button>
           )}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={isSendingInvitation}
+            onClick={handleSendInvitation}
+          >
+            {isSendingInvitation ? "Sending..." : "Send Invitation"}
+          </Button>
           <Button
             type="button"
             variant="secondary"
