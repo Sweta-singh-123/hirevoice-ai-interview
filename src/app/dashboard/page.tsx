@@ -129,7 +129,7 @@ export default function DashboardPage() {
               {recentInterviews.map((interview) => (
                 <tr
                   key={interview.candidate}
-                  className="border-b border-border last:border-0 hover:bg-surface-muted"
+                  className="border-b border-border last:border-0 bg-slate-950 dark:bg-slate-900"
                 >
                   <td className="px-6 py-4 font-medium text-foreground">
                     {interview.candidate}
