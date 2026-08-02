@@ -83,7 +83,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <Card className="bg-surface-muted">
+      <Card>
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-foreground">
             Interviews this week
@@ -105,7 +105,7 @@ export default function DashboardPage() {
         </div>
       </Card>
 
-      <Card className="bg-white p-0">
+      <Card className="p-0">
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <h2 className="text-sm font-semibold text-foreground">
             Recent interviews
