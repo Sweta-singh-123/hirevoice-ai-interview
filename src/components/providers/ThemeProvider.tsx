@@ -42,8 +42,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const html = document.documentElement;
     if (effectiveTheme === "dark") {
       html.setAttribute("data-theme", "dark");
+      html.classList.add("dark");
     } else {
       html.removeAttribute("data-theme");
+      html.classList.remove("dark");
     }
   }, [theme, mounted]);
 
