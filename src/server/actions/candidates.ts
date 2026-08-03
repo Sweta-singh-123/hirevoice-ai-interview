@@ -1,6 +1,7 @@
 "use server";
 
-import { randomUUID } from "crypto";
+import { randomUUID, randomBytes } from "crypto";
+import bcrypt from "bcryptjs";
 import { writeAuditLog } from "@/server/audit";
 import { db } from "@/server/db";
 import { requireOrgSession } from "@/server/permissions";
@@ -10,9 +11,13 @@ import { RecordNotFoundError } from "@/server/org-scope";
 import { addCandidateSchema, updateApplicationStageSchema } from "@/server/validation/candidate";
 import { notifyStatusUpdated } from "@/server/notifications/notification-helpers";
 
+function generatePassword(): string {
+  return randomBytes(6).toString("base64url");
+}
+
 export async function addCandidate(
   input: unknown,
-): Promise<ActionResult<{ candidateId: string; applicationId: string }>> {
+): Promise<ActionResult<{ candidateId: string; applicationId: string; portalPassword: string | null }>> {
   try {
     const { session, organizationId } = await requireOrgSession(PERMISSIONS.CANDIDATE_CREATE);
 
@@ -33,6 +38,17 @@ export async function addCandidate(
       throw new RecordNotFoundError("job");
     }
 
+    // Re-applying an existing candidate to a new job must not silently reset
+    // their portal password — only (re)issue one when they don't have one
+    // yet, or staff explicitly typed a new one.
+    const existingCandidate = await db.candidate.findUnique({
+      where: { organizationId_email: { organizationId, email } },
+      select: { passwordHash: true },
+    });
+    const shouldIssuePassword = !existingCandidate?.passwordHash || Boolean(data.password?.trim());
+    const portalPassword = shouldIssuePassword ? data.password?.trim() || generatePassword() : null;
+    const passwordHash = portalPassword ? await bcrypt.hash(portalPassword, 10) : undefined;
+
     const result = await db.$transaction(async (tx) => {
       // A Candidate is one row per person per organization; re-applying to
       // a different job within the same org reuses the same Candidate row
@@ -46,6 +62,7 @@ export async function addCandidate(
           experienceSummary: data.experienceSummary,
           skills: data.skills,
           source: data.source,
+          passwordHash,
         },
         create: {
           organizationId,
@@ -56,6 +73,7 @@ export async function addCandidate(
           experienceSummary: data.experienceSummary,
           skills: data.skills,
           source: data.source,
+          passwordHash,
         },
       });
 
@@ -101,7 +119,14 @@ export async function addCandidate(
       return { ok: false, error: result.error };
     }
 
-    return { ok: true, data: { candidateId: result.candidateId, applicationId: result.applicationId } };
+    return {
+      ok: true,
+      data: {
+        candidateId: result.candidateId,
+        applicationId: result.applicationId,
+        portalPassword,
+      },
+    };
   } catch (error) {
     return toActionError(error);
   }

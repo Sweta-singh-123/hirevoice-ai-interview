@@ -174,7 +174,7 @@ export function ScheduleInterviewForm({
 
   if (status === "success") {
     return (
-      <Card className="bg-white">
+      <Card className="">
         {dbNotice ? (
           <div className="mb-4">
             <FormStatusBanner variant="error" message={dbNotice} />
@@ -182,7 +182,7 @@ export function ScheduleInterviewForm({
         ) : null}
         <FormStatusBanner
           variant="success"
-          message={`Interview ${uid} has been scheduled with ${candidateName} and an invitation would be sent${dbNotice ? " (mock data — no email is actually sent)" : ""}.`}
+          message={`Interview ${uid} has been scheduled with ${candidateName}. They'll see it in their portal — no email is sent${dbNotice ? " (mock data — not saved to a server)" : ""}.`}
         />
       </Card>
     );
@@ -198,7 +198,7 @@ export function ScheduleInterviewForm({
         />
       ) : null}
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Candidate & role</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -291,7 +291,7 @@ export function ScheduleInterviewForm({
         </div>
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Scheduling</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
@@ -380,7 +380,7 @@ export function ScheduleInterviewForm({
         </div>
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Instructions & settings</h2>
         <div className="flex flex-col gap-4">
           <div>
@@ -426,7 +426,7 @@ export function ScheduleInterviewForm({
         </div>
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -451,7 +451,7 @@ export function ScheduleInterviewForm({
           disabled={status === "submitting"}
           onClick={() => void handleSchedule()}
         >
-          {status === "submitting" ? "Scheduling..." : "Schedule and Send Invitation"}
+          {status === "submitting" ? "Scheduling..." : "Schedule Interview"}
         </Button>
       </div>
     </form>

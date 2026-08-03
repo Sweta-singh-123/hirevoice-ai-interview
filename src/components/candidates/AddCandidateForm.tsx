@@ -26,6 +26,7 @@ type FormState = {
   skills: string;
   source: string;
   notes: string;
+  password: string;
 };
 
 const initialState: FormState = {
@@ -38,7 +39,17 @@ const initialState: FormState = {
   skills: "",
   source: "",
   notes: "",
+  password: "",
 };
+
+function generateReadablePassword(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  let result = "";
+  for (let i = 0; i < 10; i += 1) {
+    result += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return result;
+}
 
 type FormErrors = Partial<Record<keyof FormState, string>>;
 
@@ -59,19 +70,20 @@ export function AddCandidateForm({ jobs }: AddCandidateFormProps) {
   const [status, setStatus] = useState<SubmitStatus>("idle");
   const [dbNotice, setDbNotice] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [portalPassword, setPortalPassword] = useState<string | null>(null);
 
   const updateField = (field: keyof FormState, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
   useEffect(() => {
-    if (status !== "success" || dbNotice) return;
+    if (status !== "success" || dbNotice || portalPassword) return;
     const timer = setTimeout(() => {
       router.push(siteConfig.candidatesHref);
       router.refresh();
     }, 1200);
     return () => clearTimeout(timer);
-  }, [status, dbNotice, router]);
+  }, [status, dbNotice, portalPassword, router]);
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     setResumeFile(event.target.files?.[0] ?? null);
@@ -116,9 +128,11 @@ export function AddCandidateForm({ jobs }: AddCandidateFormProps) {
         .filter(Boolean),
       source: form.source || undefined,
       notes: form.notes || undefined,
+      password: form.password.trim() || undefined,
     });
 
     if (result.ok) {
+      setPortalPassword(result.data.portalPassword);
       setStatus("success");
       return;
     }
@@ -135,7 +149,7 @@ export function AddCandidateForm({ jobs }: AddCandidateFormProps) {
 
   if (status === "success") {
     return (
-      <Card className="bg-white">
+      <Card className="">
         {dbNotice ? (
           <div className="mb-4">
             <FormStatusBanner variant="error" message={dbNotice} />
@@ -145,6 +159,37 @@ export function AddCandidateForm({ jobs }: AddCandidateFormProps) {
           variant="success"
           message={`${form.fullName} has been added as a candidate${dbNotice ? " (mock data — not saved to a server)" : ""}.`}
         />
+        {portalPassword ? (
+          <div className="mt-4 rounded-lg border border-border bg-surface-muted p-4">
+            <p className="text-sm font-medium text-foreground">Portal login</p>
+            <p className="mt-1 text-xs text-muted">
+              {`Share these with ${form.fullName} directly — the password won't be shown again.`}
+            </p>
+            <div className="mt-3 flex flex-col gap-2 text-sm">
+              <div className="flex items-center justify-between gap-2 rounded border border-border bg-surface px-3 py-2">
+                <span className="text-muted">Email</span>
+                <span className="font-mono text-foreground">{form.email}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 rounded border border-border bg-surface px-3 py-2">
+                <span className="text-muted">Password</span>
+                <span className="font-mono text-foreground">{portalPassword}</span>
+              </div>
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  router.push(siteConfig.candidatesHref);
+                  router.refresh();
+                }}
+              >
+                Done
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </Card>
     );
   }
@@ -156,7 +201,7 @@ export function AddCandidateForm({ jobs }: AddCandidateFormProps) {
         <FormStatusBanner variant="error" message="Please fix the highlighted fields before continuing." />
       ) : null}
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Contact details</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -207,7 +252,7 @@ export function AddCandidateForm({ jobs }: AddCandidateFormProps) {
         </div>
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Application details</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -263,10 +308,33 @@ export function AddCandidateForm({ jobs }: AddCandidateFormProps) {
               ))}
             </Select>
           </div>
+
+          <div className="sm:col-span-2">
+            <Label htmlFor="password">Portal password</Label>
+            <div className="flex gap-2">
+              <Input
+                id="password"
+                value={form.password}
+                onChange={(event) => updateField("password", event.target.value)}
+                placeholder="Leave blank to auto-generate"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => updateField("password", generateReadablePassword())}
+              >
+                Generate
+              </Button>
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              This is how the candidate logs into their interview portal — no email required. You&apos;ll see it once after saving so you can share it with them directly.
+            </p>
+          </div>
         </div>
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Resume</h2>
         <label
           htmlFor="resume"

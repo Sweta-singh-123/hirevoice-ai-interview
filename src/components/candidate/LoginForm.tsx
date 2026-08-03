@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { requestLogin } from "@/server/actions/candidate-auth";
+import { loginWithPassword } from "@/server/actions/candidate-auth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -9,11 +9,12 @@ import { FormStatusBanner } from "@/components/dashboard/FormStatusBanner";
 
 interface LoginFormProps {
   organizationId: string;
-  onSuccess: (challengeId: string) => void;
+  onSuccess: () => void;
 }
 
 export function LoginForm({ organizationId, onSuccess }: LoginFormProps) {
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,14 +24,14 @@ export function LoginForm({ organizationId, onSuccess }: LoginFormProps) {
     setError(null);
 
     try {
-      const result = await requestLogin(email, organizationId);
+      const result = await loginWithPassword(email, password, organizationId);
 
       if (!result.ok) {
         setError(result.error);
         return;
       }
 
-      onSuccess(result.data.challengeId);
+      onSuccess();
     } catch {
       setError("An unexpected error occurred. Please try again.");
     } finally {
@@ -54,17 +55,31 @@ export function LoginForm({ organizationId, onSuccess }: LoginFormProps) {
           disabled={isLoading}
           autoComplete="email"
         />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="password">Password</Label>
+        <Input
+          id="password"
+          type="password"
+          placeholder="Your portal password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          disabled={isLoading}
+          autoComplete="current-password"
+        />
         <p className="text-xs text-muted">
-          We&apos;ll send a verification code to this email.
+          Given to you directly by your recruiter — no email needed.
         </p>
       </div>
 
       <Button
         type="submit"
-        disabled={isLoading || !email}
+        disabled={isLoading || !email || !password}
         className="w-full"
       >
-        {isLoading ? "Sending code..." : "Send verification code"}
+        {isLoading ? "Signing in..." : "Sign in"}
       </Button>
     </form>
   );

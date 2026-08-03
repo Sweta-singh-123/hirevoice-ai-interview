@@ -2,6 +2,7 @@ import {
   requireCandidateSession,
   requireCandidateInterviewAccess,
 } from "@/server/candidate-guard-auth";
+import { startPortalInterview } from "@/server/actions/candidate-portal";
 import { db } from "@/server/db";
 import { CandidateShell } from "@/components/candidate/CandidateShell";
 import { Card } from "@/components/ui/Card";
@@ -217,19 +218,33 @@ export default async function CandidateInterviewDetailPage({
           {/* Actions */}
           <div className="space-y-3 pt-2">
             {canStart ? (
-              <Link
-                href={`/interview/session/${interview.id}`}
-                className="w-full px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium text-center transition-colors"
+              <form
+                action={async () => {
+                  "use server";
+                  await startPortalInterview(interview.id);
+                }}
               >
-                Start Interview
-              </Link>
+                <button
+                  type="submit"
+                  className="w-full px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium text-center transition-colors"
+                >
+                  Start Interview
+                </button>
+              </form>
             ) : interview.status === "IN_PROGRESS" ? (
-              <Link
-                href={`/interview/session/${interview.id}`}
-                className="w-full px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium text-center transition-colors"
+              <form
+                action={async () => {
+                  "use server";
+                  await startPortalInterview(interview.id);
+                }}
               >
-                Continue Interview
-              </Link>
+                <button
+                  type="submit"
+                  className="w-full px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium text-center transition-colors"
+                >
+                  Continue Interview
+                </button>
+              </form>
             ) : interview.status === "COMPLETED" ? (
               <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-lg text-green-700 dark:text-green-200">
                 This interview has been completed.

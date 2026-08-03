@@ -112,6 +112,7 @@ model Candidate {
   skills             String[]
   source             String?
   resumeUrl          String?
+  passwordHash       String?
   createdAt          DateTime                   @default(now())
   updatedAt          DateTime                   @updatedAt
   deletedAt          DateTime?

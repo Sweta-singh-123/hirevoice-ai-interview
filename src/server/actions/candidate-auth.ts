@@ -9,6 +9,7 @@ import { cookies } from "next/headers";
 import {
   requestCandidateLoginOtp,
   verifyCandidateLoginOtp,
+  verifyCandidatePasswordLogin,
 } from "@/server/candidate-auth";
 import { CANDIDATE_SESSION_COOKIE } from "@/server/candidate-guard-auth";
 import { toActionError, type ActionResult } from "@/server/action-result";
@@ -16,6 +17,38 @@ import { toActionError, type ActionResult } from "@/server/action-result";
 export type LoginResult = ActionResult<{ challengeId: string }>;
 export type VerifyResult = ActionResult<{ success: boolean }>;
 export type LogoutResult = ActionResult<{ success: boolean }>;
+export type PasswordLoginResult = ActionResult<{ success: boolean }>;
+
+/**
+ * Log a candidate in with email + password (no email round-trip). This is
+ * the portal's primary login path — see verifyCandidatePasswordLogin().
+ */
+export async function loginWithPassword(
+  email: string,
+  password: string,
+  organizationId: string,
+): Promise<PasswordLoginResult> {
+  try {
+    const result = await verifyCandidatePasswordLogin(email, password, organizationId);
+
+    if (!result.ok) {
+      return { ok: false, error: result.error };
+    }
+
+    const cookieStore = await cookies();
+    cookieStore.set(CANDIDATE_SESSION_COOKIE, result.sessionToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: result.maxAgeSeconds,
+      path: "/",
+    });
+
+    return { ok: true, data: { success: true } };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
 
 /**
  * Request a login OTP for a candidate.

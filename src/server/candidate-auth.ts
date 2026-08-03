@@ -263,6 +263,63 @@ export async function verifyCandidateLoginOtp(
 }
 
 /**
+ * Verify a candidate's email + password and create a portal session.
+ * Replaces the emailed-OTP step entirely — the candidate's password (set by
+ * staff when the candidate was added, see addCandidate()) is the proof of
+ * identity, so no email round-trip is needed to log in.
+ */
+export async function verifyCandidatePasswordLogin(
+  email: string,
+  password: string,
+  organizationId: string,
+): Promise<{
+  ok: true;
+  sessionToken: string;
+  candidateId: string;
+  maxAgeSeconds: number;
+} | {
+  ok: false;
+  error: string;
+}> {
+  const normalizedEmail = normalizeEmail(email);
+  const rateLimitKey = `candidate-password-login:${organizationId}:${hashEmail(normalizedEmail)}`;
+  const rateLimit = await checkRateLimit(rateLimitKey, LOGIN_VERIFY_LIMIT, LOGIN_VERIFY_WINDOW_MS);
+
+  if (!rateLimit.allowed) {
+    return { ok: false, error: "Too many login attempts. Please try again later." };
+  }
+
+  try {
+    const candidate = await db.candidate.findUnique({
+      where: { organizationId_email: { organizationId, email: normalizedEmail } },
+    });
+
+    // Same generic error whether the candidate doesn't exist, has no
+    // password set yet, or typed the wrong one — never reveal which.
+    if (!candidate || !candidate.passwordHash) {
+      return { ok: false, error: "Invalid email or password." };
+    }
+
+    const passwordMatches = await bcrypt.compare(password, candidate.passwordHash);
+    if (!passwordMatches) {
+      return { ok: false, error: "Invalid email or password." };
+    }
+
+    const sessionToken = await createCandidateSession(candidate.id);
+
+    return {
+      ok: true,
+      sessionToken,
+      candidateId: candidate.id,
+      maxAgeSeconds: 30 * 24 * 60 * 60,
+    };
+  } catch (error) {
+    console.error("[Candidate Auth] Password login error:", error);
+    return { ok: false, error: "Failed to log in. Please try again." };
+  }
+}
+
+/**
  * Create a candidate session token (long-lived for portal).
  */
 async function createCandidateSession(candidateId: string): Promise<string> {

@@ -153,17 +153,15 @@ export async function scheduleInterview(
       return created;
     });
 
-    // Send invitation email after interview is created
+    // No email invitation is sent — the candidate discovers the interview
+    // via the in-app notification below plus their portal dashboard
+    // (/candidate/interviews). We still need a UID row to exist because
+    // the candidate portal's "can start" check looks at uid.usageStatus.
     try {
       const fullInterview = await db.interview.findUnique({
         where: { id: interview.id },
         include: {
-          application: {
-            include: {
-              candidate: true,
-              job: true,
-            },
-          },
+          application: { include: { candidate: true, job: true } },
           uid: true,
         },
       });
@@ -172,114 +170,18 @@ export async function scheduleInterview(
         const candidate = fullInterview.application.candidate;
         const job = fullInterview.application.job;
 
-        // Create Invitation record to track email status
-        const invitationRecord = await db.invitation.create({
-          data: {
-            interviewId: interview.id,
-            channel: "EMAIL",
-            status: "PENDING",
-          },
-        });
-
-        try {
-          // Generate UID if not already generated (it should be generated during scheduling)
-          let uid: string | null = fullInterview.uid?.uid ?? null;
-
-          if (!uid) {
-            // If UID wasn't generated yet, generate it now
+        if (!fullInterview.uid) {
+          try {
             const generatedUid = await generateUniqueInterviewUid();
             const expiresAt =
-              fullInterview.expiryDate ??
-              new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days default
+              fullInterview.expiryDate ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-            try {
-              const uidRecord = await db.interviewUID.create({
-                data: {
-                  interviewId: interview.id,
-                  uid: generatedUid,
-                  expiresAt,
-                },
-              });
-              uid = uidRecord.uid;
-            } catch (uidError) {
-              console.error("[Interview] Failed to create interview UID:", uidError);
-              // Mark invitation as failed if we can't create the UID
-              await db.invitation.update({
-                where: { id: invitationRecord.id },
-                data: {
-                  status: "PENDING",
-                },
-              });
-              throw new Error("Failed to generate interview UID. Email not sent.");
-            }
+            await db.interviewUID.create({
+              data: { interviewId: interview.id, uid: generatedUid, expiresAt },
+            });
+          } catch (uidError) {
+            console.error("[Interview] Failed to create interview UID:", uidError);
           }
-
-          // Send invitation email with UID included
-          const emailService = getEmailService();
-
-          const emailResult = await emailService.sendInterviewInvitation({
-            candidateName: candidate.fullName,
-            email: candidate.email,
-            jobRole: job?.title || "Position",
-            scheduledAt: data.scheduledAt,
-            timezone: data.timezone || "UTC",
-            durationMinutes: data.durationMinutes,
-            interviewType: data.interviewType,
-            recruiterName: session.user.name || "Recruiter",
-            inviteToken: uid, // Use the UID instead of invitation token
-            appBaseUrl: process.env.APP_BASE_URL || "http://localhost:3000",
-          });
-
-          await logEmailSend("interview-invitation", candidate.email, emailResult, {
-            interviewId: interview.id,
-            candidateId: candidate.id,
-          });
-
-          if (emailResult.ok) {
-            // Update invitation status to SENT
-            await db.invitation.update({
-              where: { id: invitationRecord.id },
-              data: {
-                status: "SENT",
-                sentAt: new Date(),
-              },
-            });
-
-            console.log("[Interview] Invitation email sent successfully", {
-              interviewId: interview.id,
-              candidateEmail: candidate.email,
-              uid,
-            });
-          } else {
-            // Email failed - update invitation status and save error
-            const errorCode = emailResult.code || "UNKNOWN_ERROR";
-            const errorMessage =
-              emailResult.error || "Failed to send email via Resend";
-
-            await db.invitation.update({
-              where: { id: invitationRecord.id },
-              data: {
-                status: "PENDING", // Keep as PENDING so it can be retried
-              },
-            });
-
-            console.error("[Interview] Invitation email failed", {
-              interviewId: interview.id,
-              candidateEmail: candidate.email,
-              errorCode,
-              errorMessage,
-            });
-          }
-        } catch (emailError) {
-          // Email sending exception - update invitation status
-          console.error("[Interview] Exception while sending invitation:", emailError);
-
-          await db.invitation.update({
-            where: { id: invitationRecord.id },
-            data: {
-              status: "PENDING", // Keep as PENDING so it can be retried
-            },
-          });
         }
 
         // Send in-app notification (non-critical)
@@ -297,9 +199,9 @@ export async function scheduleInterview(
           // Don't fail the flow if notification fails
         }
       }
-    } catch (emailError) {
-      // Log email error but don't fail the interview creation
-      console.error("[Interview] Failed in invitation flow:", emailError);
+    } catch (error) {
+      // Log but don't fail the interview creation
+      console.error("[Interview] Failed in post-creation setup:", error);
     }
 
     return { ok: true, data: { interviewId: interview.id } };

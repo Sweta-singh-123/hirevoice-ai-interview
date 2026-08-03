@@ -1,15 +1,22 @@
 import { Metadata } from "next";
 import { Card } from "@/components/ui/Card";
 import { LoginPage } from "@/components/candidate/LoginPage";
+import { db } from "@/server/db";
 
 export const metadata: Metadata = {
   title: "Candidate Login | Enfec",
   description: "Log in to your interview portal",
 };
 
-const DEFAULT_ORG_ID = process.env.NEXT_PUBLIC_ORG_ID || "default";
+export default async function LoginPageLayout() {
+  // Single-tenant deployment: resolve the one real Organization row rather
+  // than relying on a NEXT_PUBLIC_ORG_ID env var that's easy to leave unset
+  // (when unset it silently fell back to the literal string "default",
+  // which never matches a real organization id and made every candidate
+  // login fail with "Invalid email or password").
+  const organization = await db.organization.findFirst({ select: { id: true } });
+  const organizationId = organization?.id ?? "default";
 
-export default function LoginPageLayout() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
@@ -33,11 +40,11 @@ export default function LoginPageLayout() {
               Welcome back
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Enter your email to log in to your interview portal.
+              Sign in with the email and password your recruiter gave you.
             </p>
           </div>
 
-          <LoginPage organizationId={DEFAULT_ORG_ID} />
+          <LoginPage organizationId={organizationId} />
         </Card>
 
         {/* Footer */}

@@ -10,6 +10,7 @@ export const addCandidateSchema = z.object({
   skills: z.array(z.string()).default([]),
   source: z.string().trim().optional(),
   notes: z.string().trim().optional(),
+  password: z.string().trim().min(8, { message: "Password must be at least 8 characters." }).optional(),
 });
 
 export type AddCandidateInput = z.infer<typeof addCandidateSchema>;

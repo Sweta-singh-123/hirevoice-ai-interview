@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { LoginForm } from "./LoginForm";
 
 interface LoginPageProps {
@@ -8,22 +8,12 @@ interface LoginPageProps {
 }
 
 export function LoginPage({ organizationId }: LoginPageProps) {
-  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [loggedIn, setLoggedIn] = useState(false);
 
-  useEffect(() => {
-    if (challengeId) {
-      window.location.href = `/candidate/verify?challenge=${challengeId}`;
-    }
-  }, [challengeId]);
-
-  if (challengeId) {
+  if (loggedIn) {
+    window.location.href = "/candidate/dashboard";
     return <div>Redirecting...</div>;
   }
 
-  return (
-    <LoginForm
-      organizationId={organizationId}
-      onSuccess={(id) => setChallengeId(id)}
-    />
-  );
+  return <LoginForm organizationId={organizationId} onSuccess={() => setLoggedIn(true)} />;
 }
