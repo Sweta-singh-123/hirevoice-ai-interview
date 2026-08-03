@@ -154,7 +154,7 @@ export function SessionRoom({ context }: SessionRoomProps) {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 border-b border-border bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <div className="flex flex-col gap-3 border-b border-border bg-white dark:bg-surface px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div>
           <p className="text-sm font-semibold text-foreground">{context.candidateName}</p>
           <p className="text-xs text-muted">
@@ -191,7 +191,7 @@ export function SessionRoom({ context }: SessionRoomProps) {
 
       <div className="flex flex-1 flex-col gap-6 p-4 sm:p-8 lg:flex-row">
         <div className="flex flex-1 flex-col gap-6">
-          <Card className="bg-white">
+          <Card className="">
             <div className="mb-4 flex items-center justify-between">
               <Badge variant={aiState === "listening" ? "success" : "neutral"}>
                 {aiState === "speaking"
@@ -255,7 +255,7 @@ export function SessionRoom({ context }: SessionRoomProps) {
           ) : null}
 
           {showEndConfirm ? (
-            <Card className="bg-white">
+            <Card className="">
               <p className="text-sm font-semibold text-foreground">End this interview?</p>
               <p className="mt-1 text-sm text-muted">
                 You won&apos;t be able to resume once you end the session.
@@ -300,7 +300,7 @@ export function SessionRoom({ context }: SessionRoomProps) {
           )}
         </div>
 
-        <Card className="flex w-full flex-col bg-white lg:w-96">
+        <Card className="flex w-full flex-col lg:w-96">
           <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
             Live transcript (mock preview)
           </p>

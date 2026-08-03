@@ -16,7 +16,7 @@ export default function StaffLoginPage() {
   return (
     <section className="flex flex-1 items-center justify-center bg-surface-muted py-16">
       <Container className="flex justify-center">
-        <Card className="w-full max-w-md bg-white hover:shadow-sm">
+        <Card className="w-full max-w-md hover:shadow-sm">
           <div className="mb-6 flex flex-col items-center gap-4 text-center">
             <Logo size="lg" />
             <div>

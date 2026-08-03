@@ -55,7 +55,7 @@ export default async function InterviewDetailPage({ params }: PageProps) {
   if (!interviewRow) {
     return (
       <div className="flex flex-1 items-center justify-center py-16">
-        <Card className="w-full max-w-md bg-white text-center">
+        <Card className="w-full max-w-md text-center">
           <h1 className="text-xl font-semibold text-foreground">Interview not found</h1>
           <p className="mt-2 text-sm text-muted">
             This interview may have been removed, or the link may be incorrect.

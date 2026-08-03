@@ -91,7 +91,7 @@ export function RecruiterDashboard({
     <div className="flex flex-col gap-6">
       {/* Bulk Action Toolbar */}
       {selectedIds.size > 0 && (
-        <Card className="bg-blue-50 border-blue-200 p-4">
+        <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-700 p-4">
           <div className="flex items-center justify-between gap-4">
             <span className="text-sm font-medium text-foreground">{selectedIds.size} candidate(s) selected</span>
             <div className="flex gap-2 flex-wrap">
@@ -116,7 +116,7 @@ export function RecruiterDashboard({
                 onClick={handleBulkReject}
                 disabled={isPending}
                 variant="outline"
-                className="border-red-300 text-red-700 hover:bg-red-50"
+                className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950"
               >
                 {isPending ? "Processing..." : "Reject"}
               </Button>

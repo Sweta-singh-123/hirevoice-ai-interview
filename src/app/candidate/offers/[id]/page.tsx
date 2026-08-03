@@ -80,13 +80,13 @@ export default function OfferDetailPage() {
         <div className="space-y-6">
           {/* Status Message */}
           {responseStatus === "success" && (
-            <div className="bg-green-50 border border-green-200 rounded p-4">
-              <p className="text-green-900 font-medium">{responseMessage}</p>
+            <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-700 rounded p-4">
+              <p className="text-green-900 dark:text-green-300 font-medium">{responseMessage}</p>
             </div>
           )}
           {responseStatus === "error" && (
-            <div className="bg-red-50 border border-red-200 rounded p-4">
-              <p className="text-red-900 font-medium">{responseMessage}</p>
+            <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-700 rounded p-4">
+              <p className="text-red-900 dark:text-red-300 font-medium">{responseMessage}</p>
             </div>
           )}
 

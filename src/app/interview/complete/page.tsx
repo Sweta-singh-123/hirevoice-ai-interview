@@ -33,7 +33,7 @@ export default async function InterviewCompletePage({ searchParams }: PageProps)
   return (
     <section className="flex flex-1 items-center justify-center bg-surface-muted py-16">
       <Container className="flex justify-center">
-        <Card className="w-full max-w-lg bg-white text-center hover:shadow-sm">
+        <Card className="w-full max-w-lg text-center hover:shadow-sm">
           <Badge variant="success" className="mx-auto">
             Interview completed
           </Badge>

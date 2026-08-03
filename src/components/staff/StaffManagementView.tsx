@@ -84,7 +84,7 @@ export function StaffManagementView({ staff, currentUserId }: StaffManagementVie
 
   return (
     <>
-      <Card className="bg-white p-0">
+      <Card className="p-0">
         <div className="flex flex-col gap-4 border-b border-border p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <label htmlFor="staff-search" className="sr-only">

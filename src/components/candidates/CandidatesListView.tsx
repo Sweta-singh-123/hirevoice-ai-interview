@@ -73,7 +73,7 @@ export function CandidatesListView({ candidates, jobs }: CandidatesListViewProps
   };
 
   return (
-    <Card className="bg-white p-0">
+    <Card className="p-0">
       <div className="flex flex-col gap-4 border-b border-border p-6">
         <label htmlFor="candidate-search" className="sr-only">
           Search candidates

@@ -35,7 +35,7 @@ export default async function RecruiterCandidatesPage({ searchParams }: PageProp
           title="Recruiter Dashboard"
           description="Select a job to view and manage candidates."
         />
-        <Card className="bg-white text-center py-12 text-muted">
+        <Card className="text-center py-12 text-muted">
           No jobs available. Create a job to get started.
         </Card>
       </div>
@@ -84,7 +84,7 @@ export default async function RecruiterCandidatesPage({ searchParams }: PageProp
       {/* Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {statCards.map((stat) => (
-          <Card key={stat.label} className="bg-white p-4 text-center">
+          <Card key={stat.label} className="p-4 text-center">
             <div className="text-2xl font-bold text-foreground">{stat.value}</div>
             <div className="text-xs text-muted mt-1">{stat.label}</div>
           </Card>
@@ -95,7 +95,7 @@ export default async function RecruiterCandidatesPage({ searchParams }: PageProp
       <RecruiterDashboard candidates={candidates} jobId={currentJobId} />
 
       {/* AI Ranking Disclaimer */}
-      <div className="text-xs text-muted bg-yellow-50 border border-yellow-200 rounded p-3">
+      <div className="text-xs text-muted bg-yellow-50 dark:bg-yellow-950 border border-yellow-200 dark:border-yellow-700 rounded p-3">
         <strong>Note:</strong> AI recommendations assist recruiters but do not replace human hiring decisions.
       </div>
     </div>

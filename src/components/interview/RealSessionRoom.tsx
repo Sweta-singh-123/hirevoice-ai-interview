@@ -271,7 +271,7 @@ export function RealSessionRoom({
 
   return (
     <div className="flex flex-1 flex-col bg-surface-muted">
-      <div className="flex flex-col gap-3 border-b border-border bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <div className="flex flex-col gap-3 border-b border-border bg-white dark:bg-surface px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div>
           <p className="text-sm font-semibold text-foreground">{context.candidateName}</p>
           <p className="text-xs text-muted">
@@ -307,7 +307,7 @@ export function RealSessionRoom({
             />
           )}
 
-          <Card className="bg-white">
+          <Card className="">
             <div className="mb-4 flex items-center justify-between">
               <Badge variant={aiState === "speaking" ? "success" : "neutral"}>
                 {aiState === "speaking" ? "AI speaking" : aiState === "listening" ? "Listening" : "Thinking"}
@@ -364,7 +364,7 @@ export function RealSessionRoom({
           ) : null}
 
           {showEndConfirm ? (
-            <Card className="bg-white">
+            <Card className="">
               <p className="text-sm font-semibold text-foreground">End this interview?</p>
               <p className="mt-1 text-sm text-muted">
                 You won&apos;t be able to resume once you end the session.
@@ -412,7 +412,7 @@ export function RealSessionRoom({
 
           {!useRecording ? (
             <>
-              <Card className="bg-white">
+              <Card className="">
                 <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted">
                   Your answer
                 </label>
@@ -420,7 +420,7 @@ export function RealSessionRoom({
                   value={currentAnswer}
                   onChange={(e) => handleAnswerChange(e.target.value)}
                   disabled={allDone}
-                  className="min-h-24 w-full resize-none rounded border border-border bg-white p-3 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="min-h-24 w-full resize-none rounded border border-border bg-white dark:bg-surface p-3 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-brand-500"
                   placeholder="Type your answer here..."
                 />
                 <div className="mt-3 flex gap-2">
@@ -456,7 +456,7 @@ export function RealSessionRoom({
                 }}
                 disabled={allDone}
               />
-              <Card className="bg-white">
+              <Card className="">
                 <div className="flex gap-2">
                   <Button
                     className="flex-1"
@@ -482,7 +482,7 @@ export function RealSessionRoom({
           )}
         </div>
 
-        <Card className="flex w-full flex-col bg-white lg:w-96">
+        <Card className="flex w-full flex-col lg:w-96">
           <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
             Interview transcript
           </p>

@@ -13,7 +13,7 @@ export function Navbar() {
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-white">
+    <header className="sticky top-0 z-50 border-b border-border bg-white dark:bg-background">
       <Container className="flex h-16 items-center justify-between">
         <Logo />
 

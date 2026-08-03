@@ -23,7 +23,7 @@ export function UidPreview({ uid }: UidPreviewProps) {
           {uid}
         </p>
       </div>
-      <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-muted">
+      <span className="rounded-full bg-white dark:bg-surface px-3 py-1 text-xs font-medium text-muted">
         Mock data — not saved
       </span>
     </div>

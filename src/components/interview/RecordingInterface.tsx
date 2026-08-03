@@ -114,7 +114,7 @@ export function RecordingInterface({
 
   if (!recording.isSupported) {
     return (
-      <Card className="bg-white border-red-200">
+      <Card className=" border-red-200">
         <FormStatusBanner
           variant="error"
           message="Audio recording is not supported in your browser. Please use a modern browser (Chrome, Firefox, Safari, Edge)."
@@ -124,7 +124,7 @@ export function RecordingInterface({
   }
 
   return (
-    <Card className="bg-white">
+    <Card className="">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">Record Your Answer</h3>
         <Badge

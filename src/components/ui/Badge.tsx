@@ -8,7 +8,7 @@ const variantStyles: Record<BadgeVariant, string> = {
   warning: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-600 dark:bg-amber-900/30 dark:text-amber-400",
   error: "border-red-200 bg-red-50 text-red-700 dark:border-red-600 dark:bg-red-900/30 dark:text-red-400",
   neutral: "border-border bg-surface-muted text-muted dark:border-border dark:bg-surface-muted dark:text-muted",
-  dark: "border-foreground/10 bg-foreground text-white dark:border-border dark:bg-foreground dark:text-white",
+  dark: "border-dark-section/10 bg-dark-section text-white",
 };
 
 type BadgeProps = HTMLAttributes<HTMLSpanElement> & {

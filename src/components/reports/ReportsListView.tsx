@@ -89,7 +89,7 @@ export function ReportsListView({ evaluations }: ReportsListViewProps) {
     <div className="flex flex-col gap-4">
       <AiAdvisoryNotice />
 
-      <Card className="bg-white p-0">
+      <Card className="p-0">
         <div className="flex flex-col gap-4 border-b border-border p-6">
           <label htmlFor="report-search" className="sr-only">
             Search reports

@@ -57,7 +57,7 @@ export default async function CandidateAccessPage({ searchParams }: PageProps) {
           </ul>
         </div>
 
-        <Card className="w-full bg-white hover:shadow-sm">
+        <Card className="w-full hover:shadow-sm">
           <div className="mb-6 flex flex-col items-center gap-4 text-center lg:hidden">
             <Logo size="lg" />
           </div>

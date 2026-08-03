@@ -85,9 +85,9 @@ export function ActivityTimeline({
   }
 
   const typeColors = {
-    status: "border-blue-300 bg-blue-50",
-    offer: "border-green-300 bg-green-50",
-    audit: "border-gray-300 bg-gray-50",
+    status: "border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-950",
+    offer: "border-green-300 bg-green-50 dark:border-green-700 dark:bg-green-950",
+    audit: "border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-gray-900",
   };
 
   const typeIcons = {
@@ -105,7 +105,7 @@ export function ActivityTimeline({
           <div key={activity.id} className="relative">
             {/* Timeline line */}
             {index !== activities.length - 1 && (
-              <div className="absolute left-5 top-12 w-0.5 h-8 bg-gray-200" />
+              <div className="absolute left-5 top-12 w-0.5 h-8 bg-gray-200 dark:bg-gray-700" />
             )}
 
             {/* Activity item */}
@@ -145,7 +145,7 @@ export function ActivityTimeline({
                       <>
                         {(activity.metadata as Record<string, unknown>)
                           .message && (
-                          <div className="mt-2 bg-white p-2 rounded text-xs">
+                          <div className="mt-2 bg-white dark:bg-surface-muted p-2 rounded text-xs">
                             <p className="font-medium text-muted">Message:</p>
                             <p className="text-foreground">
                               {String((activity.metadata as Record<string, unknown>).message)}
@@ -154,7 +154,7 @@ export function ActivityTimeline({
                         )}
                         {(activity.metadata as Record<string, unknown>)
                           .reason && (
-                          <div className="mt-2 bg-white p-2 rounded text-xs">
+                          <div className="mt-2 bg-white dark:bg-surface-muted p-2 rounded text-xs">
                             <p className="font-medium text-muted">Reason:</p>
                             <p className="text-foreground">
                               {String((activity.metadata as Record<string, unknown>).reason)}

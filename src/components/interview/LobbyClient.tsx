@@ -70,7 +70,7 @@ export function LobbyClient({ context, interviewId, dbConfigured }: LobbyClientP
   return (
     <section className="flex flex-1 items-center justify-center bg-surface-muted py-16">
       <Container className="flex justify-center">
-        <Card className="w-full max-w-2xl bg-white hover:shadow-sm">
+        <Card className="w-full max-w-2xl hover:shadow-sm">
           <div className="mb-6 text-center">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               Welcome, {context.candidateName}

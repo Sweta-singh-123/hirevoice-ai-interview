@@ -76,7 +76,7 @@ export function CandidateComparisonTable({
 
   if (candidates.length === 0) {
     return (
-      <Card className="bg-white">
+      <Card className="">
         <div className="text-center py-12 text-muted">No candidates match your filters.</div>
       </Card>
     );
@@ -84,9 +84,9 @@ export function CandidateComparisonTable({
 
   return (
     <div className="overflow-x-auto">
-      <Card className="bg-white">
+      <Card className="">
         <table className="w-full text-sm">
-          <thead className="border-b bg-gray-50 sticky top-0">
+          <thead className="border-b bg-gray-50 dark:bg-gray-900 sticky top-0">
             <tr>
               <th className="p-3 text-left">
                 <input
@@ -112,7 +112,7 @@ export function CandidateComparisonTable({
               ].map(({ key, label }) => (
                 <th
                   key={key}
-                  className="p-3 text-left cursor-pointer font-semibold text-foreground hover:bg-gray-100"
+                  className="p-3 text-left cursor-pointer font-semibold text-foreground hover:bg-gray-100 dark:hover:bg-gray-800"
                   onClick={() => {
                     if (sortBy === key) {
                       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
@@ -130,7 +130,7 @@ export function CandidateComparisonTable({
           </thead>
           <tbody>
             {sorted.map((candidate) => (
-              <tr key={candidate.id} className="border-b hover:bg-gray-50">
+              <tr key={candidate.id} className="border-b hover:bg-gray-100 dark:hover:bg-gray-800">
                 <td className="p-3">
                   <input
                     type="checkbox"

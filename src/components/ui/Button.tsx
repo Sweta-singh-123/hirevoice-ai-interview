@@ -14,7 +14,7 @@ const variantStyles: Record<ButtonVariant, string> = {
     "bg-surface text-foreground border border-border hover:bg-surface-muted hover:-translate-y-0.5 dark:bg-surface dark:text-foreground dark:border-border dark:hover:bg-surface-muted focus-visible:ring-brand-500",
   outline:
     "border border-border text-foreground hover:bg-surface-muted hover:-translate-y-0.5 dark:border-border dark:hover:bg-surface-muted focus-visible:ring-brand-500",
-  dark: "bg-foreground text-white hover:bg-foreground/90 hover:-translate-y-0.5 hover:shadow-lg dark:bg-foreground dark:text-white focus-visible:ring-foreground",
+  dark: "bg-dark-section text-white hover:bg-dark-section/90 hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-foreground",
   danger:
     "border border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:-translate-y-0.5 dark:border-brand-600 dark:bg-brand-900/30 dark:text-brand-400 dark:hover:bg-brand-900/50 focus-visible:ring-brand-500",
   ghost:

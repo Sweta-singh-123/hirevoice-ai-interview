@@ -189,7 +189,7 @@ export function CreateJobForm({ hiringManagers, recruiters }: CreateJobFormProps
 
   if (status === "success") {
     return (
-      <Card className="bg-white">
+      <Card className="">
         {dbNotice ? (
           <div className="mb-4">
             <FormStatusBanner variant="error" message={dbNotice} />
@@ -214,7 +214,7 @@ export function CreateJobForm({ hiringManagers, recruiters }: CreateJobFormProps
         <FormStatusBanner variant="error" message="Please fix the highlighted fields before continuing." />
       ) : null}
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Role details</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -334,7 +334,7 @@ export function CreateJobForm({ hiringManagers, recruiters }: CreateJobFormProps
         </div>
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Job content</h2>
         <div className="flex flex-col gap-4">
           <div>
@@ -397,7 +397,7 @@ export function CreateJobForm({ hiringManagers, recruiters }: CreateJobFormProps
         </div>
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Ownership & status</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

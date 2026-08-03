@@ -37,12 +37,12 @@ export function OfferCard({
   const [messageInput, setMessageInput] = useState("");
 
   const statusColors: Record<OfferStatus, string> = {
-    PREPARATION: "bg-gray-100 border-gray-300",
-    SENT: "bg-blue-100 border-blue-300",
-    ACCEPTED: "bg-green-100 border-green-300",
-    DECLINED: "bg-red-100 border-red-300",
-    EXPIRED: "bg-yellow-100 border-yellow-300",
-    WITHDRAWN: "bg-gray-100 border-gray-300",
+    PREPARATION: "bg-gray-100 border-gray-300 dark:bg-gray-900 dark:border-gray-700",
+    SENT: "bg-blue-100 border-blue-300 dark:bg-blue-950 dark:border-blue-700",
+    ACCEPTED: "bg-green-100 border-green-300 dark:bg-green-950 dark:border-green-700",
+    DECLINED: "bg-red-100 border-red-300 dark:bg-red-950 dark:border-red-700",
+    EXPIRED: "bg-yellow-100 border-yellow-300 dark:bg-yellow-950 dark:border-yellow-700",
+    WITHDRAWN: "bg-gray-100 border-gray-300 dark:bg-gray-900 dark:border-gray-700",
   };
 
   const statusLabels: Record<OfferStatus, string> = {
@@ -74,7 +74,7 @@ export function OfferCard({
           <p className="text-xs text-muted mt-1">For: {candidateName}</p>
         </div>
         <div className="text-right">
-          <div className="text-sm font-medium px-3 py-1 rounded-full bg-white border">
+          <div className="text-sm font-medium px-3 py-1 rounded-full bg-white dark:bg-surface border border-border">
             {statusLabels[status]}
           </div>
         </div>
@@ -93,7 +93,7 @@ export function OfferCard({
               Send Offer
             </Button>
           ) : (
-            <div className="space-y-3 bg-white p-3 rounded">
+            <div className="space-y-3 bg-white dark:bg-surface-muted p-3 rounded">
               <div>
                 <label className="block text-xs font-medium mb-1">Expiry Date</label>
                 <input
@@ -157,7 +157,7 @@ export function OfferCard({
             </div>
           </div>
           {publicMessage && (
-            <div className="bg-white p-3 rounded">
+            <div className="bg-white dark:bg-surface-muted p-3 rounded">
               <div className="text-xs text-muted mb-1">Your Message</div>
               <p className="text-sm">{publicMessage}</p>
             </div>
@@ -168,9 +168,9 @@ export function OfferCard({
 
       {status === "ACCEPTED" && responseDate && (
         <div className="space-y-3 mb-4">
-          <div className="bg-green-50 p-3 rounded">
-            <p className="text-sm font-medium text-green-900">✓ Offer accepted</p>
-            <p className="text-xs text-green-700 mt-1">
+          <div className="bg-green-50 dark:bg-green-950 p-3 rounded">
+            <p className="text-sm font-medium text-green-900 dark:text-green-300">✓ Offer accepted</p>
+            <p className="text-xs text-green-700 dark:text-green-400 mt-1">
               Accepted on {new Date(responseDate).toLocaleDateString()}
             </p>
           </div>
@@ -180,9 +180,9 @@ export function OfferCard({
 
       {status === "DECLINED" && responseDate && (
         <div className="space-y-3 mb-4">
-          <div className="bg-red-50 p-3 rounded">
-            <p className="text-sm font-medium text-red-900">✗ Offer declined</p>
-            <p className="text-xs text-red-700 mt-1">
+          <div className="bg-red-50 dark:bg-red-950 p-3 rounded">
+            <p className="text-sm font-medium text-red-900 dark:text-red-300">✗ Offer declined</p>
+            <p className="text-xs text-red-700 dark:text-red-400 mt-1">
               Declined on {new Date(responseDate).toLocaleDateString()}
             </p>
           </div>
@@ -191,9 +191,9 @@ export function OfferCard({
 
       {status === "EXPIRED" && expiryDate && (
         <div className="space-y-3 mb-4">
-          <div className="bg-yellow-50 p-3 rounded">
-            <p className="text-sm font-medium text-yellow-900">⏰ Offer expired</p>
-            <p className="text-xs text-yellow-700 mt-1">
+          <div className="bg-yellow-50 dark:bg-yellow-950 p-3 rounded">
+            <p className="text-sm font-medium text-yellow-900 dark:text-yellow-300">⏰ Offer expired</p>
+            <p className="text-xs text-yellow-700 dark:text-yellow-400 mt-1">
               Expired on {new Date(expiryDate).toLocaleDateString()}
             </p>
           </div>
@@ -202,8 +202,8 @@ export function OfferCard({
 
       {status === "WITHDRAWN" && (
         <div className="space-y-3 mb-4">
-          <div className="bg-gray-50 p-3 rounded">
-            <p className="text-sm font-medium text-gray-900">Offer withdrawn</p>
+          <div className="bg-gray-50 dark:bg-gray-900 p-3 rounded">
+            <p className="text-sm font-medium text-gray-900 dark:text-gray-300">Offer withdrawn</p>
           </div>
         </div>
       )}
@@ -222,7 +222,7 @@ export function OfferCard({
           <Button
             variant="outline"
             onClick={onWithdraw}
-            className="w-full text-red-600 border-red-300 hover:bg-red-50"
+            className="w-full text-red-600 dark:text-red-400 border-red-300 dark:border-red-700 hover:bg-red-50 dark:hover:bg-red-950"
             size="sm"
           >
             Withdraw Offer

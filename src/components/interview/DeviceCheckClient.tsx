@@ -208,7 +208,7 @@ export function DeviceCheckClient({ context, interviewId }: DeviceCheckClientPro
   return (
     <section className="flex flex-1 items-center justify-center bg-surface-muted py-16">
       <Container className="flex justify-center">
-        <Card className="w-full max-w-2xl bg-white hover:shadow-sm">
+        <Card className="w-full max-w-2xl hover:shadow-sm">
           {submitError && (
             <div className="mb-4">
               <FormStatusBanner variant="error" message={submitError} />

@@ -45,7 +45,7 @@ const waveform = [30, 55, 40, 70, 50, 85, 45, 60, 35, 65, 48, 30];
 export default function Home() {
   return (
     <>
-      <section className="bg-white">
+      <section className="bg-white dark:bg-background">
         <Container className="grid items-center gap-16 py-20 sm:py-28 lg:grid-cols-2 lg:py-32">
           <div className="flex flex-col items-start gap-8 text-left">
             <Badge variant="brand">AI-Powered Interview Platform</Badge>
@@ -110,7 +110,7 @@ export default function Home() {
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((feature) => (
-              <Card key={feature.title} className="bg-white">
+              <Card key={feature.title} className="">
                 <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-brand-50">
                   <span className="h-2.5 w-2.5 rounded-full bg-brand-500" />
                 </span>
@@ -124,7 +124,7 @@ export default function Home() {
         </Container>
       </section>
 
-      <section id="how-it-works" className="bg-white py-24">
+      <section id="how-it-works" className="bg-white dark:bg-background py-24">
         <Container>
           <div className="mx-auto mb-14 max-w-2xl text-center">
             <h2 className="text-3xl font-semibold tracking-tight text-foreground">
@@ -150,7 +150,7 @@ export default function Home() {
         </Container>
       </section>
 
-      <section id="for-teams" className="bg-foreground py-24">
+      <section id="for-teams" className="bg-dark-section py-24">
         <Container className="flex flex-col items-center gap-6 text-center">
           <h2 className="text-3xl font-semibold tracking-tight text-white">
             Ready to run your first AI interview?

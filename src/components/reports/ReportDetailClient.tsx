@@ -163,7 +163,7 @@ export function ReportDetailClient({ evaluation }: ReportDetailClientProps) {
 
       <AiAdvisoryNotice />
 
-      <Card className="bg-white p-0">
+      <Card className="p-0">
         <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
         <div className="p-6">

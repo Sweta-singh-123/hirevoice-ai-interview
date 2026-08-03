@@ -50,7 +50,7 @@ export default async function CandidateDetailPage({ params }: PageProps) {
   if (!candidateRow) {
     return (
       <div className="flex flex-1 items-center justify-center py-16">
-        <Card className="w-full max-w-md bg-white text-center">
+        <Card className="w-full max-w-md text-center">
           <h1 className="text-xl font-semibold text-foreground">Candidate not found</h1>
           <p className="mt-2 text-sm text-muted">
             This candidate may have been removed, or the link may be incorrect.
@@ -69,7 +69,7 @@ export default async function CandidateDetailPage({ params }: PageProps) {
   if (!job) {
     return (
       <div className="flex flex-1 items-center justify-center py-16">
-        <Card className="w-full max-w-md bg-white text-center">
+        <Card className="w-full max-w-md text-center">
           <h1 className="text-xl font-semibold text-foreground">Candidate data incomplete</h1>
           <p className="mt-2 text-sm text-muted">
             This candidate does not have an associated job application.

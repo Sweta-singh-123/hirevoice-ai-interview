@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Tailwind v4 defaults dark: to prefers-color-scheme. This app toggles theme
+   via a `dark` class on <html> (see ThemeProvider), so dark: must key off
+   that class instead — otherwise every dark: utility silently no-ops. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Light theme (default) */
 :root {
   /* Backgrounds */

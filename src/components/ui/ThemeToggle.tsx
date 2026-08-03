@@ -1,57 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useTheme } from "@/components/providers/ThemeProvider";
 
 export function ThemeToggle() {
-  const [mounted, setMounted] = useState(false);
-  const [theme, setTheme] = useState<string>("system");
-  const initialized = useRef(false);
-
-  useEffect(() => {
-    if (initialized.current) return;
-    initialized.current = true;
-
-    const stored = localStorage.getItem("theme") || "system";
-    setTheme(stored);
-    setMounted(true);
-  }, []);
-
-  const toggleTheme = () => {
-    const themes = ["light", "dark", "system"];
-    const currentIndex = themes.indexOf(theme);
-    const nextTheme = themes[(currentIndex + 1) % themes.length];
-    setTheme(nextTheme);
-    localStorage.setItem("theme", nextTheme);
-
-    let effectiveTheme: "light" | "dark" = "light";
-    if (nextTheme === "system") {
-      effectiveTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
-    } else {
-      effectiveTheme = nextTheme as "light" | "dark";
-    }
-
-    const html = document.documentElement;
-    if (effectiveTheme === "dark") {
-      html.setAttribute("data-theme", "dark");
-    } else {
-      html.removeAttribute("data-theme");
-    }
-  };
-
-  const getThemeLabel = (): string => {
-    if (theme === "system") {
-      return "System";
-    }
-    return theme.charAt(0).toUpperCase() + theme.slice(1);
-  };
-
-  if (!mounted) {
-    return (
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border dark:border-border" />
-    );
-  }
+  const { toggleTheme, getThemeLabel } = useTheme();
 
   return (
     <button

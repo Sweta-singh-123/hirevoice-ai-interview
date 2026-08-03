@@ -97,7 +97,7 @@ export function CandidateDetailClient({
 
       {stageMessage ? <FormStatusBanner variant="success" message={stageMessage} /> : null}
 
-      <Card className="bg-white">
+      <Card className="">
         <div className="flex flex-wrap gap-3">
           <Button href={scheduleHref} variant="primary" size="sm">
             Schedule Interview
@@ -139,7 +139,7 @@ export function CandidateDetailClient({
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="bg-white">
+        <Card className="">
           <h2 className="mb-3 text-sm font-semibold text-foreground">Candidate profile</h2>
           <dl className="flex flex-col gap-2 text-sm">
             <div className="flex justify-between gap-4">
@@ -165,7 +165,7 @@ export function CandidateDetailClient({
           </dl>
         </Card>
 
-        <Card className="bg-white">
+        <Card className="">
           <h2 className="mb-3 text-sm font-semibold text-foreground">Applied job & skills</h2>
           <p className="text-sm font-medium text-foreground">{job.title}</p>
           <p className="mt-1 text-sm text-muted">
@@ -181,7 +181,7 @@ export function CandidateDetailClient({
         </Card>
       </div>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-3 text-sm font-semibold text-foreground">Resume</h2>
         <EmptyState
           title="No resume on file"
@@ -189,7 +189,7 @@ export function CandidateDetailClient({
         />
       </Card>
 
-      <Card className="bg-white p-0">
+      <Card className="p-0">
         <h2 className="p-6 pb-0 text-sm font-semibold text-foreground">Interview history</h2>
         {candidateInterviews.length === 0 ? (
           <div className="p-6">
@@ -237,7 +237,7 @@ export function CandidateDetailClient({
         )}
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-3 text-sm font-semibold text-foreground">Scorecards</h2>
         {candidateReports.length === 0 ? (
           <EmptyState
@@ -271,7 +271,7 @@ export function CandidateDetailClient({
         )}
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-3 text-sm font-semibold text-foreground">Notes</h2>
         {notes.length === 0 ? (
           <p className="text-sm text-muted">No notes yet. Add the first one below.</p>
@@ -310,7 +310,7 @@ export function CandidateDetailClient({
         </div>
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Activity timeline</h2>
         <div className="flex flex-col gap-4">
           {timeline.map((event, index) => (

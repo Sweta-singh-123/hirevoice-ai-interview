@@ -145,7 +145,7 @@ export function InterviewDetailClient({
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="bg-white lg:col-span-2">
+        <Card className=" lg:col-span-2">
           <h2 className="mb-4 text-sm font-semibold text-foreground">Interview overview</h2>
           <dl className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -208,7 +208,7 @@ export function InterviewDetailClient({
         </Card>
 
         <div className="flex flex-col gap-4">
-          <Card className="bg-white">
+          <Card className="">
             <h2 className="mb-3 text-sm font-semibold text-foreground">Candidate</h2>
             <p className="text-sm font-medium text-foreground">{candidate.name}</p>
             <p className="mt-1 text-sm text-muted">{candidate.email}</p>
@@ -216,7 +216,7 @@ export function InterviewDetailClient({
             <p className="mt-2 text-sm text-muted">{candidate.location}</p>
           </Card>
 
-          <Card className="bg-white">
+          <Card className="">
             <h2 className="mb-3 text-sm font-semibold text-foreground">Job</h2>
             <p className="text-sm font-medium text-foreground">{job.title}</p>
             <p className="mt-1 text-sm text-muted">{job.department}</p>
@@ -225,7 +225,7 @@ export function InterviewDetailClient({
         </div>
       </div>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Actions</h2>
         <div className="flex flex-wrap gap-3">
           {report ? (
@@ -321,7 +321,7 @@ export function InterviewDetailClient({
         ) : null}
       </Card>
 
-      <Card className="bg-white">
+      <Card className="">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Timeline of events</h2>
         <div className="flex flex-col gap-4">
           {timeline.map((event, index) => (
