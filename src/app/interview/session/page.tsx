@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { RealSessionRoom } from "@/components/interview/RealSessionRoom";
 import { SessionRoom } from "@/components/interview/SessionRoom";
 import { getInterviewSessionContext } from "@/lib/interview-session";
+import { getRealInterviewSessionContext } from "@/server/interview-session-context";
 import { guardCandidateRoute } from "@/server/candidate-route-guard";
 import { getInterviewForSession } from "@/server/data/interview-session";
 import { isDatabaseConfigured } from "@/server/env";
@@ -23,7 +24,6 @@ export default async function SessionPage({ searchParams }: PageProps) {
   const interviewId = await guardCandidateRoute({ requireDeviceCheck: true });
 
   const { uid } = await searchParams;
-  const context = getInterviewSessionContext(uid);
   const dbConfigured = isDatabaseConfigured();
 
   // Load real interview data if database is configured and we have an interview ID
@@ -31,6 +31,7 @@ export default async function SessionPage({ searchParams }: PageProps) {
     const interview = await getInterviewForSession(interviewId);
 
     if (interview?.template?.questions && interview.agent) {
+      const context = await getRealInterviewSessionContext(interviewId, uid);
       return (
         <RealSessionRoom
           context={context}
@@ -48,5 +49,5 @@ export default async function SessionPage({ searchParams }: PageProps) {
   }
 
   // Fall back to mock interview
-  return <SessionRoom context={context} />;
+  return <SessionRoom context={getInterviewSessionContext(uid)} />;
 }

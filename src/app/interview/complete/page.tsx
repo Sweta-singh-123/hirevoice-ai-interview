@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { getInterviewSessionContext } from "@/lib/interview-session";
+import { getRealInterviewSessionContext } from "@/server/interview-session-context";
 import { guardCandidateRoute } from "@/server/candidate-route-guard";
+import { isDatabaseConfigured } from "@/server/env";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -25,10 +27,12 @@ type PageProps = {
 export default async function InterviewCompletePage({ searchParams }: PageProps) {
   // Unlike the other candidate routes, a COMPLETED interview is the
   // expected, legitimate state here — it's the only route that allows it.
-  await guardCandidateRoute({ allowCompleted: true });
+  const interviewId = await guardCandidateRoute({ allowCompleted: true });
 
   const { uid } = await searchParams;
-  const context = getInterviewSessionContext(uid);
+  const context = isDatabaseConfigured()
+    ? await getRealInterviewSessionContext(interviewId ?? undefined, uid)
+    : getInterviewSessionContext(uid);
 
   return (
     <section className="flex flex-1 items-center justify-center bg-surface-muted py-16">
