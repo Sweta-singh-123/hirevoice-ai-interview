@@ -19,6 +19,7 @@ import {
   type RecruiterNote,
 } from "@/lib/mock-reports";
 import type { TimelineEvent } from "@/lib/timelines";
+import { resetCandidatePassword } from "@/server/actions/candidates";
 
 const stageVariant: Record<CandidateStage, BadgeVariant> = {
   Applied: "neutral",
@@ -62,6 +63,21 @@ export function CandidateDetailClient({
   const [notes, setNotes] = useState<RecruiterNote[]>(initialNotes);
   const [newNote, setNewNote] = useState("");
   const noteSectionRef = useRef<HTMLDivElement | null>(null);
+  const [portalPassword, setPortalPassword] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+
+  const handleResetPassword = async () => {
+    setIsResettingPassword(true);
+    setPasswordError(null);
+    const result = await resetCandidatePassword(candidate.id);
+    setIsResettingPassword(false);
+    if (!result.ok) {
+      setPasswordError(result.error);
+      return;
+    }
+    setPortalPassword(result.data.portalPassword);
+  };
 
   const handleSaveStage = () => {
     setStage(pendingStage);
@@ -113,7 +129,41 @@ export function CandidateDetailClient({
           >
             Move Stage
           </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={isResettingPassword}
+            onClick={() => void handleResetPassword()}
+          >
+            {isResettingPassword ? "Resetting…" : "Reset portal password"}
+          </Button>
         </div>
+
+        {passwordError ? (
+          <div className="mt-4">
+            <FormStatusBanner variant="error" message={passwordError} />
+          </div>
+        ) : null}
+
+        {portalPassword ? (
+          <div className="mt-4 rounded-lg border border-border bg-surface-muted p-4">
+            <p className="text-sm font-medium text-foreground">Portal login</p>
+            <p className="mt-1 text-xs text-muted">
+              {`Share these with ${candidate.name} directly — the password won't be shown again.`}
+            </p>
+            <div className="mt-3 flex flex-col gap-2 text-sm">
+              <div className="flex items-center justify-between gap-2 rounded border border-border bg-surface px-3 py-2">
+                <span className="text-muted">Email</span>
+                <span className="font-mono text-foreground">{candidate.email}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 rounded border border-border bg-surface px-3 py-2">
+                <span className="text-muted">Password</span>
+                <span className="font-mono text-foreground">{portalPassword}</span>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         {showMoveStage ? (
           <div className="mt-4 flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-end">

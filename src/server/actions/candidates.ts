@@ -132,6 +132,46 @@ export async function addCandidate(
   }
 }
 
+/**
+ * (Re)issue a candidate's portal login password — for candidates created
+ * before the portal existed (no passwordHash yet), or one who's forgotten
+ * theirs. Returns the plaintext once so staff can share it directly.
+ */
+export async function resetCandidatePassword(
+  candidateId: string,
+  password?: string,
+): Promise<ActionResult<{ portalPassword: string }>> {
+  try {
+    const { session, organizationId } = await requireOrgSession(PERMISSIONS.CANDIDATE_CREATE);
+
+    const candidate = await db.candidate.findFirst({
+      where: { id: candidateId, organizationId, deletedAt: null },
+    });
+    if (!candidate) {
+      throw new RecordNotFoundError("candidate");
+    }
+
+    const portalPassword = password?.trim() || generatePassword();
+    const passwordHash = await bcrypt.hash(portalPassword, 10);
+
+    await db.$transaction(async (tx) => {
+      await tx.candidate.update({ where: { id: candidateId }, data: { passwordHash } });
+      await writeAuditLog(tx, {
+        organizationId,
+        actorId: session.user.id,
+        action: "candidate.password.reset",
+        entityType: "Candidate",
+        entityId: candidateId,
+        correlationId: randomUUID(),
+      });
+    });
+
+    return { ok: true, data: { portalPassword } };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
 export async function getCandidateDetails(candidateId: string): Promise<
   ActionResult<{
     id: string;
