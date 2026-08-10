@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DeviceCheckClient } from "@/components/interview/DeviceCheckClient";
 import { SystemCheckClient } from "@/components/interview/SystemCheckClient";
 import { getInterviewSessionContext } from "@/lib/interview-session";
+import { getRealInterviewSessionContext } from "@/server/interview-session-context";
 import { guardCandidateRoute } from "@/server/candidate-route-guard";
 import { isDatabaseConfigured } from "@/server/env";
 import { siteConfig } from "@/config/site";
@@ -21,13 +22,14 @@ export default async function SystemCheckPage({ searchParams }: PageProps) {
   const interviewId = await guardCandidateRoute();
 
   const { uid } = await searchParams;
-  const context = getInterviewSessionContext(uid);
   const dbConfigured = isDatabaseConfigured();
 
   // Use real device check if database is configured, otherwise mock
   if (dbConfigured && interviewId) {
+    const context = await getRealInterviewSessionContext(interviewId, uid);
     return <DeviceCheckClient context={context} interviewId={interviewId} />;
   }
 
+  const context = getInterviewSessionContext(uid);
   return <SystemCheckClient context={context} />;
 }

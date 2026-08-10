@@ -94,7 +94,7 @@ type InterviewData = {
   scheduledAt: Date | null;
   durationMinutes: number | null;
   timezone: string | null;
-  uid: { usageStatus: string } | null;
+  uid: { uid: string; usageStatus: string } | null;
   interviewer: { name: string; email: string } | null;
   application: {
     candidate: { id: string; organizationId: string };

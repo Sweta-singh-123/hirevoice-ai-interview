@@ -34,7 +34,7 @@ export function maskEmail(email: string): string {
   return `${masked}@${domain}`;
 }
 
-function maskPhone(phone: string): string {
+export function maskPhone(phone: string): string {
   const digits = phone.match(/\d/g) ?? [];
   if (digits.length <= 4) return phone;
   let seen = 0;

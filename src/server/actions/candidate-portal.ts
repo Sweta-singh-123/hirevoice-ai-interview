@@ -45,5 +45,6 @@ export async function startPortalInterview(interviewId: string): Promise<{ ok: f
     path: "/",
   });
 
-  redirect("/interview/system-check");
+  const uidParam = interview.uid?.uid ? `?uid=${encodeURIComponent(interview.uid.uid)}` : "";
+  redirect(`/interview/system-check${uidParam}`);
 }
