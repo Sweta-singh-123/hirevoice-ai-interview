@@ -5,6 +5,12 @@ import bcrypt from "bcryptjs";
 const PASSWORD_HASH_COST = 10;
 
 export async function POST(req: Request) {
+  // Disabled unless ADMIN_RESET_SECRET is set, and then only with the matching header.
+  const secret = process.env.ADMIN_RESET_SECRET;
+  if (!secret || req.headers.get("x-reset-secret") !== secret) {
+    return new Response(null, { status: 404 });
+  }
+
   try {
     const body = await req.json().catch(() => ({}));
     const newPassword = body.newPassword;

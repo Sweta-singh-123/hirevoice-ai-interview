@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 /** Shows the public demo login. Renders only when DEMO_MODE=true (the demo deployment). */
 export function DemoLogin({ email, password }: { email: string; password: string }) {
   if (process.env.DEMO_MODE !== "true") return null;
@@ -10,6 +12,9 @@ export function DemoLogin({ email, password }: { email: string; password: string
       <p>
         Password: <span className="font-mono">{password}</span>
       </p>
+      <Link href="/demo-interview" className="mt-2 inline-block font-medium text-brand-600 hover:underline">
+        Try the voice practice interview
+      </Link>
     </div>
   );
 }

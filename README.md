@@ -36,6 +36,8 @@ npm run dev
 | Recruiter | [/staff/login](https://hirevoice-demo.vercel.app/staff/login) | `riya.sharma@hirevoice.example` | `DemoStaff-2026` |
 | Candidate | [/candidate/login](https://hirevoice-demo.vercel.app/candidate/login) | `amara.chen@example.com` | `DemoCandidate-2026` |
 
+**Voice practice interview:** [/demo-interview](https://hirevoice-demo.vercel.app/demo-interview), no login needed. It reads questions aloud and types what you say (best in Chrome).
+
 ### 1. As the recruiter
 
 1. Open the recruiter sign-in page
