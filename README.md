@@ -6,6 +6,14 @@ candidates sign in to their own portal to check their devices and answer questio
 
 **Try it:** https://hirevoice-demo.vercel.app (sample data only)
 
+## Screenshots
+
+![Home page](docs/screenshots/home.jpg)
+
+![Recruiter dashboard with sample figures](docs/screenshots/dashboard.jpg)
+
+![Voice practice interview](docs/screenshots/practice-interview.jpg)
+
 ## Features
 
 - Staff sign-in with role-based permissions and audit logging
