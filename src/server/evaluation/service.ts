@@ -108,8 +108,8 @@ export async function evaluateInterview(input: InterviewEvaluationInput): Promis
     const prompt = buildEvaluationPrompt(input);
 
     const response = await client.messages.create({
-      model: "claude-3-5-sonnet-20241022",
-      max_tokens: 2000,
+      model: "claude-sonnet-5-6",
+      max_tokens: 16000,
       messages: [
         {
           role: "user",

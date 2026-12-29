@@ -239,7 +239,7 @@ export async function saveInterviewAnswer(
 
     // Check if interview is complete (all questions answered)
     const totalQuestions = session.interview.template?.questions?.length ?? 0;
-    const answeredAfter = answeredCount + (response.id ? 0 : 1); // +1 if this was a new answer
+    const answeredAfter = answeredCount + 1; // the order check above guarantees this is a new answer
     const isComplete = answeredAfter >= totalQuestions && totalQuestions > 0;
 
     return { ok: true, data: { answerId: response.id, isComplete } };

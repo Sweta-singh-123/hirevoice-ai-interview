@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FormStatusBanner } from "@/components/dashboard/FormStatusBanner";
 import type { InterviewSessionContext } from "@/lib/interview-session";
-import { useAudioPlayback } from "@/lib/useAudioPlayback";
-import { RecordingInterface } from "./RecordingInterface";
+import { useBrowserSpeech } from "@/lib/useBrowserSpeech";
 import { startInterviewSession, saveInterviewAnswer, endInterviewSession } from "@/server/actions/interview-session";
 
 type TranscriptEntry = { speaker: "AI" | "Candidate"; text: string };
@@ -20,10 +19,6 @@ type RealSessionRoomProps = {
   agentName: string;
 };
 
-const SPEAKING_MS = 4000;
-const LISTENING_MS = 5000;
-const THINKING_MS = 1800;
-
 export function RealSessionRoom({
   context,
   interviewId,
@@ -31,11 +26,10 @@ export function RealSessionRoom({
   agentName,
 }: RealSessionRoomProps) {
   const router = useRouter();
-  const audio = useAudioPlayback();
+  const voice = useBrowserSpeech();
   const [connecting, setConnecting] = useState(true);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [aiState, setAiState] = useState<"speaking" | "listening" | "thinking">("speaking");
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
   const [currentAnswer, setCurrentAnswer] = useState("");
   const [showHelp, setShowHelp] = useState(false);
@@ -43,9 +37,7 @@ export function RealSessionRoom({
   const [secondsLeft, setSecondsLeft] = useState(context.durationMinutes * 60);
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const [startedAt, setStartedAt] = useState<Date | null>(null);
-  const [audioError, setAudioError] = useState<string | null>(null);
-  const [recordedTranscript, setRecordedTranscript] = useState<string | null>(null);
-  const [useRecording, setUseRecording] = useState(false);
+  const [usedVoice, setUsedVoice] = useState(false);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
 
   const currentQuestion = templateQuestions[currentQuestionIndex];
@@ -85,7 +77,9 @@ export function RealSessionRoom({
       }
     }
     initSession();
-  }, [interviewId, currentQuestion?.prompt, templateQuestions]);
+    // Load once per interview; later question changes are tracked in local state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interviewId]);
 
   // Timer countdown
   useEffect(() => {
@@ -96,76 +90,24 @@ export function RealSessionRoom({
     return () => clearInterval(timer);
   }, [connecting]);
 
-  // AI state machine
+  // Read each new question aloud.
+  const { speak } = voice;
   useEffect(() => {
-    if (connecting || !sessionId || !currentQuestion || allDone) return;
-
-    if (aiState === "speaking") {
-      const timer = setTimeout(() => setAiState("listening"), SPEAKING_MS);
-      return () => clearTimeout(timer);
-    }
-
-    if (aiState === "listening") {
-      const timer = setTimeout(() => {
-        setAiState("thinking");
-      }, LISTENING_MS);
-      return () => clearTimeout(timer);
-    }
-
-    const timer = setTimeout(() => {
-      if (currentQuestionIndex < templateQuestions.length - 1) {
-        const next = currentQuestionIndex + 1;
-        setCurrentQuestionIndex(next);
-        setTranscript((t) => [...t, { speaker: "AI", text: templateQuestions[next].prompt }]);
-        setAiState("speaking");
-      }
-    }, THINKING_MS);
-    return () => clearTimeout(timer);
-  }, [aiState, connecting, allDone, currentQuestionIndex, sessionId, currentQuestion, templateQuestions]);
+    if (!connecting && currentQuestion) speak(currentQuestion.prompt);
+  }, [connecting, currentQuestion, speak]);
 
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [transcript]);
-
-  const handlePlayQuestion = async () => {
-    if (!sessionId || !currentQuestion) return;
-
-    try {
-      setAudioError(null);
-      // Fetch audio from TTS endpoint
-      const ttsResponse = await fetch("/api/interview/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ interviewId, sessionId }),
-      });
-
-      if (!ttsResponse.ok) {
-        const error = await ttsResponse.text();
-        setAudioError(`TTS error: ${error}`);
-        return;
-      }
-
-      const blob = await ttsResponse.blob();
-      const audioUrl = URL.createObjectURL(blob);
-
-      // Stop previous audio and play new
-      audio.stop();
-      await audio.play(audioUrl);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to play audio";
-      setAudioError(message);
-      console.error("Failed to play question audio:", err);
-    }
-  };
 
   const handleNextQuestion = async () => {
     if (!sessionId || !currentQuestion || isSubmittingAnswer) return;
 
     setIsSubmittingAnswer(true);
 
-    // Use recorded transcript if available, otherwise use typed answer
-    const answerText = recordedTranscript || currentAnswer;
-    const inputMode = recordedTranscript ? ("VOICE" as const) : ("TYPED" as const);
+    voice.stop();
+    const answerText = currentAnswer;
+    const inputMode = usedVoice ? ("VOICE" as const) : ("TYPED" as const);
 
     if (!answerText.trim()) {
       setIsSubmittingAnswer(false);
@@ -190,20 +132,18 @@ export function RealSessionRoom({
       // Add answer to transcript
       setTranscript((t) => [...t, { speaker: "Candidate", text: answerText }]);
       setCurrentAnswer("");
-      setRecordedTranscript(null);
+      setUsedVoice(false);
       setStartedAt(null);
-      setUseRecording(false);
 
       if (result.data.isComplete) {
         // All questions answered, mark as complete
-        audio.stop();
         await endInterviewSession(interviewId, sessionId);
         router.push(`/interview/complete?uid=${encodeURIComponent(context.uid)}`);
       } else if (currentQuestionIndex < templateQuestions.length - 1) {
         // Move to next question
-        audio.stop();
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-        setAiState("speaking");
+        const next = currentQuestionIndex + 1;
+        setCurrentQuestionIndex(next);
+        setTranscript((t) => [...t, { speaker: "AI", text: templateQuestions[next].prompt }]);
       }
     } else {
       console.error("Failed to save answer:", result.error);
@@ -215,7 +155,7 @@ export function RealSessionRoom({
       ...t,
       { speaker: "AI", text: `(Repeating) ${currentQuestion?.prompt ?? ""}` },
     ]);
-    setAiState("speaking");
+    if (currentQuestion) voice.speak(currentQuestion.prompt);
   };
 
   const handleClarification = () => {
@@ -241,9 +181,7 @@ export function RealSessionRoom({
   };
 
   const handleAnswerChange = (text: string) => {
-    if (!startedAt) {
-      setStartedAt(new Date());
-    }
+    setStartedAt((at) => at ?? new Date());
     setCurrentAnswer(text);
   };
 
@@ -300,42 +238,17 @@ export function RealSessionRoom({
 
       <div className="flex flex-1 flex-col gap-6 p-4 sm:p-8 lg:flex-row">
         <div className="flex flex-1 flex-col gap-6">
-          {audioError && (
-            <FormStatusBanner
-              variant="error"
-              message={`Voice unavailable — ${audioError}. You can read the question below.`}
-            />
-          )}
+          {voice.error && <FormStatusBanner variant="error" message={voice.error} />}
 
           <Card className="">
             <div className="mb-4 flex items-center justify-between">
-              <Badge variant={aiState === "speaking" ? "success" : "neutral"}>
-                {aiState === "speaking" ? "AI speaking" : aiState === "listening" ? "Listening" : "Thinking"}
+              <Badge variant={voice.speaking ? "success" : "neutral"}>
+                {voice.speaking ? "AI speaking" : voice.listening ? "Listening" : "Your turn"}
               </Badge>
-              {!allDone && (
-                <div className="flex items-center gap-2">
-                  {audio.state === "loading" && (
-                    <span className="text-xs text-muted">Loading audio...</span>
-                  )}
-                  {audio.state === "playing" && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => audio.pause()}
-                    >
-                      Pause
-                    </Button>
-                  )}
-                  {["idle", "completed", "error", "paused"].includes(audio.state) && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={handlePlayQuestion}
-                    >
-                      {audio.state === "paused" ? "Resume" : "Play question"}
-                    </Button>
-                  )}
-                </div>
+              {!allDone && currentQuestion && (
+                <Button variant="secondary" size="sm" onClick={() => voice.speak(currentQuestion.prompt)}>
+                  Play question
+                </Button>
               )}
             </div>
 
@@ -410,76 +323,41 @@ export function RealSessionRoom({
             </div>
           )}
 
-          {!useRecording ? (
-            <>
-              <Card className="">
-                <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted">
-                  Your answer
-                </label>
-                <textarea
-                  value={currentAnswer}
-                  onChange={(e) => handleAnswerChange(e.target.value)}
-                  disabled={allDone}
-                  className="min-h-24 w-full resize-none rounded border border-border bg-white dark:bg-surface p-3 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  placeholder="Type your answer here..."
-                />
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    className="flex-1"
-                    disabled={allDone || isSubmittingAnswer || !currentAnswer.trim()}
-                    onClick={handleNextQuestion}
-                  >
-                    {isSubmittingAnswer ? "Saving..." : allDone ? "Interview complete" : "Next question"}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    className="flex-1"
-                    disabled={allDone}
-                    onClick={() => setUseRecording(true)}
-                  >
-                    Use Recording
-                  </Button>
-                </div>
-              </Card>
-            </>
-          ) : (
-            <>
-              <RecordingInterface
-                onTranscriptReady={(transcript) => {
-                  setRecordedTranscript(transcript);
-                }}
-                onRetry={() => {
-                  setRecordedTranscript(null);
-                }}
-                onError={(error) => {
-                  console.error("Recording error:", error);
-                }}
+          <Card className="">
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted">
+              Your answer
+            </label>
+            <textarea
+              value={currentAnswer}
+              onChange={(e) => handleAnswerChange(e.target.value)}
+              disabled={allDone}
+              readOnly={voice.listening}
+              className="min-h-24 w-full resize-none rounded border border-border bg-white dark:bg-surface p-3 text-sm text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-brand-500"
+              placeholder="Speak or type your answer..."
+            />
+            <div className="mt-3 flex gap-2">
+              <Button
+                className="flex-1"
+                disabled={allDone || isSubmittingAnswer || !currentAnswer.trim()}
+                onClick={handleNextQuestion}
+              >
+                {isSubmittingAnswer ? "Saving..." : allDone ? "Interview complete" : "Next question"}
+              </Button>
+              <Button
+                variant="secondary"
+                className="flex-1"
                 disabled={allDone}
-              />
-              <Card className="">
-                <div className="flex gap-2">
-                  <Button
-                    className="flex-1"
-                    disabled={allDone || isSubmittingAnswer || !recordedTranscript}
-                    onClick={handleNextQuestion}
-                  >
-                    {isSubmittingAnswer ? "Saving..." : "Submit Answer"}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    className="flex-1"
-                    disabled={allDone}
-                    onClick={() => {
-                      setUseRecording(false);
-                      setRecordedTranscript(null);
-                    }}
-                  >
-                    Use Text
-                  </Button>
-                </div>
-              </Card>
-            </>
-          )}
+                onClick={() =>
+                  voice.toggleMic(currentAnswer, (text) => {
+                    setUsedVoice(true);
+                    handleAnswerChange(text);
+                  })
+                }
+              >
+                {voice.listening ? "Stop microphone" : "Answer by voice"}
+              </Button>
+            </div>
+          </Card>
         </div>
 
         <Card className="flex w-full flex-col lg:w-96">

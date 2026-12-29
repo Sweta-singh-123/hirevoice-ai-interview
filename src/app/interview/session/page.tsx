@@ -6,6 +6,7 @@ import { getRealInterviewSessionContext } from "@/server/interview-session-conte
 import { guardCandidateRoute } from "@/server/candidate-route-guard";
 import { getInterviewForSession } from "@/server/data/interview-session";
 import { isDatabaseConfigured } from "@/server/env";
+import { ensureInterviewSetup } from "@/server/interview-setup";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export default async function SessionPage({ searchParams }: PageProps) {
 
   // Load real interview data if database is configured and we have an interview ID
   if (dbConfigured && interviewId) {
+    await ensureInterviewSetup(interviewId);
     const interview = await getInterviewForSession(interviewId);
 
     if (interview?.template?.questions && interview.agent) {
