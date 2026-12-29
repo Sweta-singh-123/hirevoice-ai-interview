@@ -1,8 +1,10 @@
 # HireVoice: AI Interview Platform
 
-A full-stack web app for running structured job interviews. Recruiters create jobs, add candidates
-and schedule interviews; candidates use their own portal to check their devices and take the
-interview; hiring teams review reports.
+HireVoice is a full-stack interview platform I built as a learning project. It brings the hiring
+interview into one place: recruiters create jobs, add candidates and schedule interviews, and
+candidates sign in to their own portal to check their devices and answer questions by voice or text.
+
+**Try it:** https://hirevoice-demo.vercel.app (sample data only)
 
 ## Features
 
@@ -10,6 +12,7 @@ interview; hiring teams review reports.
 - Jobs, candidates and interview scheduling
 - Separate candidate portal with password login
 - Camera and microphone check before the interview
+- Live interview that reads questions aloud and takes spoken or typed answers (best in Chrome)
 - AI evaluation of interviews (needs an `ANTHROPIC_API_KEY`)
 
 **Built with:** Next.js, React, TypeScript, PostgreSQL, Prisma, Auth.js and Tailwind CSS.
@@ -49,10 +52,11 @@ npm run dev
 ### 2. As the candidate
 
 1. Open the candidate sign-in page in a private browser window
-2. Sign in with the email and portal password you just set.
-3. Open the scheduled interview and try the camera and microphone check.
+2. Sign in with the candidate demo account.
+3. Open **Interviews**, then **View Details**, then **Start Interview**, and answer by voice or text.
+   Each demo interview can be taken once.
 
-Voice and AI scoring need their own services and API keys, so they may not work in a local demo.
+Voice uses the browser's speech features. AI scoring and email need their own API keys and are off in the demo.
 
 ## Development notes
 
