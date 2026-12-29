@@ -62,7 +62,7 @@ export async function sendOfferEmail(input: SendOfferEmailInput): Promise<void> 
           </div>
 
           <p>Hi ${candidateName},</p>
-          <p>We're pleased to extend an offer for the <strong>${jobTitle}</strong> position at Enfec Solutions.</p>
+          <p>We're pleased to extend an offer for the <strong>${jobTitle}</strong> position at HireVoice.</p>
 
           <div class="offer-box">
             <div class="offer-title">Offer Details</div>
@@ -86,13 +86,13 @@ export async function sendOfferEmail(input: SendOfferEmailInput): Promise<void> 
           <p>Please review the offer details and let us know if you'd like to accept. You can respond through your candidate portal.</p>
 
           <div style="text-align: center;">
-            <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://app.enfec.com"}/candidate/offers" class="cta-button">View Offer</a>
+            <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://app.hirevoice.example"}/candidate/offers" class="cta-button">View Offer</a>
           </div>
 
           <p>If you have any questions about the offer, please don't hesitate to reach out to our team.</p>
 
           <div class="footer">
-            <p>© 2026 Enfec Solutions. All rights reserved.</p>
+            <p>© 2026 HireVoice. All rights reserved.</p>
             <p>This is an automated email. Please do not reply directly.</p>
           </div>
         </div>
@@ -105,7 +105,7 @@ Offer for ${jobTitle}
 
 Hi ${candidateName},
 
-We're pleased to extend an offer for the ${jobTitle} position at Enfec Solutions.
+We're pleased to extend an offer for the ${jobTitle} position at HireVoice.
 
 Response Deadline: ${expiryDate}
 
@@ -113,7 +113,7 @@ ${publicMessage ? `Message: ${publicMessage}\n` : ""}
 
 Please review the offer and let us know if you accept by visiting your candidate portal.
 
-© 2026 Enfec Solutions.
+© 2026 HireVoice.
   `;
 
   try {

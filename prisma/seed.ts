@@ -60,14 +60,14 @@ const PERMISSION_DESCRIPTIONS: Record<string, string> = {
 const DEV_SEED_PASSWORD = "ChangeMe123!";
 
 async function main() {
-  console.log("Seeding Enfec AI Interview Platform database...");
+  console.log("Seeding HireVoice AI Interview Platform database...");
 
   const organization = await prisma.organization.upsert({
     where: { id: "00000000-0000-0000-0000-000000000001" },
     update: {},
     create: {
       id: "00000000-0000-0000-0000-000000000001",
-      name: "Enfec",
+      name: "HireVoice",
     },
   });
 
@@ -120,7 +120,7 @@ async function main() {
   // users, not because any seeded demo user is downgraded to them.
   const usersByName = new Map<string, { id: string; organizationId: string }>();
   for (const name of staffNames) {
-    const email = `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@enfec.example`;
+    const email = `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@hirevoice.example`;
     const user = await prisma.user.upsert({
       where: { email },
       update: { name },
@@ -152,7 +152,7 @@ async function main() {
           workArrangement: WORK_ARRANGEMENT_TO_ENUM[job.workArrangement] as never,
           experienceLevel: EXPERIENCE_LEVEL_TO_ENUM[job.experienceLevel] as never,
           status: JOB_STATUS_TO_ENUM[job.status] as never,
-          description: `${job.title} at Enfec — a ${job.experienceLevel.toLowerCase()} role on the ${job.department} team.`,
+          description: `${job.title} at HireVoice — a ${job.experienceLevel.toLowerCase()} role on the ${job.department} team.`,
           requiredSkills: [],
           preferredSkills: [],
           openings: job.openings,

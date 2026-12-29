@@ -33,10 +33,9 @@ export function CandidateShell({ candidateName, children }: CandidateShellProps)
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
             <Link href="/candidate/dashboard" className="flex items-center gap-2 font-bold text-lg">
-              <div className="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center text-white font-bold">
-                E
-              </div>
-              <span className="hidden sm:inline">Enfec</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.png" alt="" className="h-8 w-8" />
+              <span className="hidden sm:inline">HireVoice</span>
             </Link>
 
             {/* Navigation */}
@@ -87,7 +86,7 @@ export function CandidateShell({ candidateName, children }: CandidateShellProps)
       {/* Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs text-slate-600 dark:text-slate-400">
-          <p>© 2026 Enfec Solutions. All rights reserved.</p>
+          <p>© 2026 HireVoice. All rights reserved.</p>
         </div>
       </footer>
     </div>

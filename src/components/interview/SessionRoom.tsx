@@ -241,7 +241,7 @@ export function SessionRoom({ context }: SessionRoomProps) {
             <Card className="border-brand-200 bg-brand-50">
               <p className="text-sm font-semibold text-foreground">Need technical help?</p>
               <p className="mt-1 text-sm text-muted">
-                Contact support at support@enfec.example. You can keep going once you&apos;re ready.
+                Contact support at support@hirevoice.example. You can keep going once you&apos;re ready.
               </p>
               <Button
                 variant="secondary"

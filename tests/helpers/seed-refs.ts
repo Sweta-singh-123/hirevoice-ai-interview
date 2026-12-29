@@ -9,7 +9,7 @@ import { db } from "@/server/db";
  */
 export async function getSeededStaffUser() {
   const user = await db.user.findUniqueOrThrow({
-    where: { email: "riya.sharma@enfec.example" },
+    where: { email: "riya.sharma@hirevoice.example" },
     include: { role: { include: { permissions: true } } },
   });
   return user;

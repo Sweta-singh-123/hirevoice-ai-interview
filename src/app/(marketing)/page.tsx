@@ -54,7 +54,7 @@ export default function Home() {
               Stronger Hiring Decisions.
             </h1>
             <p className="max-w-lg text-lg text-muted">
-              Enfec helps hiring teams run consistent, structured AI interviews
+              HireVoice helps hiring teams run consistent, structured AI interviews
               at scale — and gives candidates a simple, guided way to take
               part.
             </p>

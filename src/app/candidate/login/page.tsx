@@ -4,7 +4,7 @@ import { LoginPage } from "@/components/candidate/LoginPage";
 import { db } from "@/server/db";
 
 export const metadata: Metadata = {
-  title: "Candidate Login | Enfec",
+  title: "Candidate Login | HireVoice",
   description: "Log in to your interview portal",
 };
 
@@ -22,11 +22,10 @@ export default async function LoginPageLayout() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex w-12 h-12 bg-red-600 rounded-lg items-center justify-center text-white font-bold text-xl mb-4">
-            E
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" className="h-12 w-12 mb-4 inline-block" />
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-            Enfec
+            HireVoice
           </h1>
           <p className="text-slate-600 dark:text-slate-400 mt-2">
             Interview Portal
@@ -49,7 +48,7 @@ export default async function LoginPageLayout() {
 
         {/* Footer */}
         <p className="text-center text-xs text-slate-600 dark:text-slate-400 mt-6">
-          © 2026 Enfec Solutions. All rights reserved.
+          © 2026 HireVoice. All rights reserved.
         </p>
       </div>
     </div>

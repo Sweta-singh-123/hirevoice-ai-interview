@@ -145,11 +145,11 @@ class EmailService {
             </div>
             <p>This code expires in <strong>${data.expiryMinutes} minutes</strong>.</p>
             <div class="warning">
-              ⚠️ <strong>Security:</strong> Never share this code. Enfec will never ask for it via email or phone.
+              ⚠️ <strong>Security:</strong> Never share this code. HireVoice will never ask for it via email or phone.
             </div>
             <p>If you didn't request this code, you can ignore this email.</p>
             <div class="footer">
-              <p>© 2026 Enfec Solutions. All rights reserved.</p>
+              <p>© 2026 HireVoice. All rights reserved.</p>
             </div>
           </div>
         </body>
@@ -203,7 +203,7 @@ class EmailService {
           <div class="container">
             <div class="header">
               <h1>Interview Invitation</h1>
-              <p>You're invited to interview with ${data.recruiterName || "Enfec Solutions"}</p>
+              <p>You're invited to interview with ${data.recruiterName || "HireVoice"}</p>
             </div>
 
             <p>Hi ${data.candidateName},</p>
@@ -256,7 +256,7 @@ class EmailService {
             <p>If you have questions or need to reschedule, please reach out to our team.</p>
 
             <div class="footer">
-              <p>© 2026 Enfec Solutions. All rights reserved.</p>
+              <p>© 2026 HireVoice. All rights reserved.</p>
               <p>This is an automated email. Please do not reply directly.</p>
             </div>
           </div>
@@ -318,7 +318,7 @@ class EmailService {
             <p>If you have any questions or cannot attend at the new time, please let us know as soon as possible.</p>
 
             <div class="footer">
-              <p>© 2026 Enfec Solutions. All rights reserved.</p>
+              <p>© 2026 HireVoice. All rights reserved.</p>
             </div>
           </div>
         </body>
@@ -363,7 +363,7 @@ class EmailService {
             <p>We appreciate your interest in joining us and wish you the best in your career.</p>
 
             <div class="footer">
-              <p>© 2026 Enfec Solutions. All rights reserved.</p>
+              <p>© 2026 HireVoice. All rights reserved.</p>
             </div>
           </div>
         </body>

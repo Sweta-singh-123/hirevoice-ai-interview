@@ -46,9 +46,8 @@ export default function VerifyPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex w-12 h-12 bg-red-600 rounded-lg items-center justify-center text-white font-bold text-xl mb-4">
-            E
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" className="h-12 w-12 mb-4 inline-block" />
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
             Verify Code
           </h1>
@@ -72,7 +71,7 @@ export default function VerifyPage() {
 
         {/* Footer */}
         <p className="text-center text-xs text-slate-600 dark:text-slate-400 mt-6">
-          © 2026 Enfec Solutions. All rights reserved.
+          © 2026 HireVoice. All rights reserved.
         </p>
       </div>
     </div>

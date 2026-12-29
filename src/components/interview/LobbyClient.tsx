@@ -158,7 +158,7 @@ export function LobbyClient({ context, interviewId, dbConfigured }: LobbyClientP
               {isSubmitting ? "Saving consent..." : "Start System Check"}
             </Button>
             <a
-              href="mailto:accommodations@enfec.example"
+              href="mailto:accommodations@hirevoice.example"
               className="text-sm font-medium text-brand-600 hover:underline"
             >
               Need an accommodation? Contact us

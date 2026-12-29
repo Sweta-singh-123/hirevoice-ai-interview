@@ -1,6 +1,6 @@
 # PRODUCTION DEPLOYMENT CHECKLIST & OPERATIONS RUNBOOK
 
-**Project**: Enfec AI Interview Platform  
+**Project**: HireVoice AI Interview Platform  
 **Version**: Phase 8 Complete (Commit f56df85)  
 **Last Updated**: July 28, 2026  
 **Audience**: Engineering & Operations Team  

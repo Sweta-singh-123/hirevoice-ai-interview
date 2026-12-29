@@ -72,8 +72,8 @@ export default async function InterviewCompletePage({ searchParams }: PageProps)
 
           <p className="mt-6 text-xs leading-relaxed text-muted">
             Need help or have a question about your interview? Contact{" "}
-            <a href="mailto:support@enfec.example" className="font-medium text-brand-600 hover:underline">
-              support@enfec.example
+            <a href="mailto:support@hirevoice.example" className="font-medium text-brand-600 hover:underline">
+              support@hirevoice.example
             </a>
             .
           </p>

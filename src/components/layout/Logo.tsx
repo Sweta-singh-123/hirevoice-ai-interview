@@ -21,7 +21,7 @@ export function Logo({ size = "md", className = "" }: LogoProps) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo.png"
-        alt="Enfec"
+        alt="HireVoice"
         className={`${sizeStyles[size]} w-auto object-contain transition-transform duration-200 hover:scale-105`}
       />
     </Link>

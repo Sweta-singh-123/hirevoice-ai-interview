@@ -1,5 +1,33 @@
-Enfec AI Interview Platform — a Next.js (App Router) application with a mock-first UI and a
-real Postgres/Prisma backend foundation underneath it.
+# HireVoice: AI Interview Platform
+
+A full-stack web app for running structured job interviews. Recruiters create jobs, add candidates
+and schedule interviews; candidates use their own portal to check their devices and take the
+interview; hiring teams review reports.
+
+## Features
+
+- Staff sign-in with role-based permissions and audit logging
+- Jobs, candidates and interview scheduling
+- Separate candidate portal with password login
+- Camera and microphone check before the interview
+- AI evaluation of interviews (needs an `ANTHROPIC_API_KEY`)
+
+**Built with:** Next.js, React, TypeScript, PostgreSQL, Prisma, Auth.js and Tailwind CSS.
+
+## Run a local demo
+
+Needs PostgreSQL. Put this `DATABASE_URL` and an `AUTH_SECRET` in `.env`, using your own database user:
+
+```bash
+createdb hirevoice_demo
+export DATABASE_URL="postgresql://USER@localhost:5432/hirevoice_demo"
+npm install
+npx prisma migrate deploy
+npx prisma db seed   # made-up sample data; prints the development staff password
+npm run dev
+```
+
+## Development notes
 
 ## Getting started
 

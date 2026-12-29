@@ -4,8 +4,8 @@ export type NavLink = {
 };
 
 export const siteConfig = {
-  name: "Enfec",
-  fullName: "Enfec AI Interview Platform",
+  name: "HireVoice",
+  fullName: "HireVoice AI Interview Platform",
   description:
     "AI-powered interviews that help teams evaluate candidates faster, fairer, and at scale.",
   nav: [
