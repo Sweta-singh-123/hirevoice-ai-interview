@@ -27,6 +27,26 @@ npx prisma db seed   # made-up sample data; prints the development staff passwor
 npm run dev
 ```
 
+## Explore the project
+
+There is no public live demo yet, so run it locally using the steps above. Then:
+
+### 1. As the recruiter
+
+1. Open http://localhost:3000/staff/login
+2. Sign in as `riya.sharma@hirevoice.example` with the development password printed by the seed step.
+3. Browse **Dashboard**, **Jobs**, **Candidates**, **Interviews** and **Reports**, which are filled with made-up sample data.
+4. Under **Candidates**, add a candidate and give them a **Portal password**.
+5. Under **Interviews**, schedule an interview for that candidate.
+
+### 2. As the candidate
+
+1. Open a private browser window at http://localhost:3000/candidate/login
+2. Sign in with the email and portal password you just set.
+3. Open the scheduled interview and try the camera and microphone check.
+
+Voice and AI scoring need their own services and API keys, so they may not work in a local demo.
+
 ## Development notes
 
 ## Getting started
