@@ -134,7 +134,7 @@ function getUpstashLimiter(limit: number, windowMs: number): Ratelimit {
     limiter = new Ratelimit({
       redis: getUpstashRedisClient(),
       limiter: Ratelimit.slidingWindow(limit, `${windowMs} ms`),
-      prefix: "enfec-ratelimit",
+      prefix: "hirevoice-ratelimit",
     });
     upstashLimiters.set(cacheKey, limiter);
   }

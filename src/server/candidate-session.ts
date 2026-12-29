@@ -14,7 +14,7 @@ import { createHmac, timingSafeEqual } from "crypto";
  */
 
 const SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours — enough to complete lobby, system check, and the interview itself
-export const CANDIDATE_SESSION_COOKIE = "enfec_interview_session";
+export const CANDIDATE_SESSION_COOKIE = "hirevoice_interview_session";
 
 function getSigningSecret(): string {
   const secret = process.env.AUTH_SECRET;

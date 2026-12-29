@@ -34,7 +34,7 @@ export function getEmailConfig(): EmailConfig {
       throw new Error("RESEND_API_KEY is required in production.");
     }
 
-    if (!from || from === "noreply@enfec.com") {
+    if (!from || from === "noreply@hirevoice.example") {
       console.warn("[Email Config] Using default FROM address in production.");
     }
   }

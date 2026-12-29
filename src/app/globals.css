@@ -165,7 +165,7 @@ h3 {
 }
 
 /* Animations */
-@keyframes enfec-audio-bar {
+@keyframes hirevoice-audio-bar {
   0%,
   100% {
     transform: scaleY(0.25);
@@ -207,7 +207,7 @@ h3 {
 }
 
 .audio-bar {
-  animation: enfec-audio-bar 900ms ease-in-out infinite;
+  animation: hirevoice-audio-bar 900ms ease-in-out infinite;
   transform-origin: bottom;
 }
 

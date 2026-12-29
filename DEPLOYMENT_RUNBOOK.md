@@ -225,7 +225,7 @@ Authentication
 
 **Reverse Proxy** (nginx recommended)
 - [ ] nginx installed and configured
-- [ ] Config: `/etc/nginx/sites-available/enfec-ai-interview`
+- [ ] Config: `/etc/nginx/sites-available/hirevoice-ai-interview`
 - [ ] SSL certificates referenced in nginx config
 - [ ] Upstream: Points to Node.js app on localhost:3000
 - [ ] Headers: X-Forwarded-For, X-Forwarded-Proto configured
@@ -242,7 +242,7 @@ Authentication
 
 **Backups**
 - [ ] Database backups scheduled (daily recommended)
-- [ ] Backup script: `pg_dump enfec_ai_interview > backup-$(date +%Y%m%d).sql`
+- [ ] Backup script: `pg_dump hirevoice_ai_interview > backup-$(date +%Y%m%d).sql`
 - [ ] Backup retention: 30 days minimum
 - [ ] Backup storage: Off-server (S3, GCS, or separate machine)
 - [ ] Restore tested: Verify you can restore from a backup
@@ -256,7 +256,7 @@ Authentication
 
 ```
 # Database
-DATABASE_URL="postgresql://user:password@db-server:5432/enfec_ai_interview"
+DATABASE_URL="postgresql://user:password@db-server:5432/hirevoice_ai_interview"
 
 # Authentication
 AUTH_SECRET="<32+ character random secret>"
@@ -346,7 +346,7 @@ LOG_FORMAT="json"
 2. **Backup Database**
    ```bash
    # On production database server
-   pg_dump enfec_ai_interview > /backups/enfec-ai-interview-$(date +%Y%m%d-%H%M%S).sql
+   pg_dump hirevoice_ai_interview > /backups/hirevoice-ai-interview-$(date +%Y%m%d-%H%M%S).sql
    ```
    - [ ] Backup file created and verified
    - [ ] File size reasonable (check it's not empty)
@@ -407,7 +407,7 @@ LOG_FORMAT="json"
 10. **Stop Current Application**
     ```bash
     # If using systemd
-    sudo systemctl stop enfec-app
+    sudo systemctl stop hirevoice-app
     
     # Or if running in screen/tmux
     # Kill the process manually
@@ -419,14 +419,14 @@ LOG_FORMAT="json"
 11. **Start New Application**
     ```bash
     # If using systemd
-    sudo systemctl start enfec-app
+    sudo systemctl start hirevoice-app
     
     # Or manually
-    NODE_ENV=production npm start > /var/log/enfec-app.log 2>&1 &
+    NODE_ENV=production npm start > /var/log/hirevoice-app.log 2>&1 &
     ```
     - [ ] Process started
     - [ ] Verify: `ps aux | grep node` shows app running
-    - [ ] Check logs: `tail -20 /var/log/enfec-app.log`
+    - [ ] Check logs: `tail -20 /var/log/hirevoice-app.log`
 
 12. **Verify Application Running**
     ```bash
@@ -562,8 +562,8 @@ See Section 5 (Rollback Procedure).
 ### Final Checks
 - [ ] Database responsive (no connection errors)
 - [ ] All features tested complete without errors
-- [ ] No 500 errors in logs: `grep "500" /var/log/enfec-app.log`
-- [ ] No database connection errors: `grep "database" /var/log/enfec-app.log`
+- [ ] No 500 errors in logs: `grep "500" /var/log/hirevoice-app.log`
+- [ ] No database connection errors: `grep "database" /var/log/hirevoice-app.log`
 - [ ] Performance acceptable (pages load in < 3 seconds)
 
 **Test Result**: ☐ PASS / ☐ FAIL
@@ -592,7 +592,7 @@ Do NOT rollback for:
 
 1. **Stop Current Application**
    ```bash
-   sudo systemctl stop enfec-app
+   sudo systemctl stop hirevoice-app
    # Verify: ps aux | grep node
    ```
    - [ ] Process stopped
@@ -620,17 +620,17 @@ Do NOT rollback for:
 5. **Rollback Database (if schema changed)**
    ```bash
    # Restore from backup
-   psql enfec_ai_interview < /backups/enfec-ai-interview-<timestamp>.sql
+   psql hirevoice_ai_interview < /backups/hirevoice-ai-interview-<timestamp>.sql
    ```
    - [ ] Backup restored
-   - [ ] Verify tables exist: `psql enfec_ai_interview -c "\dt"`
+   - [ ] Verify tables exist: `psql hirevoice_ai_interview -c "\dt"`
 
 6. **Start Application**
    ```bash
-   sudo systemctl start enfec-app
+   sudo systemctl start hirevoice-app
    ```
    - [ ] Process started
-   - [ ] Logs show clean startup: `sudo journalctl -u enfec-app -n 20`
+   - [ ] Logs show clean startup: `sudo journalctl -u hirevoice-app -n 20`
 
 7. **Verify Rollback**
    ```bash
@@ -664,16 +664,16 @@ If only a database migration needs to be rolled back:
 
    **Option B: Restore from backup (safest)**
    ```bash
-   pg_dump enfec_ai_interview > /backups/rollback-backup.sql
-   dropdb enfec_ai_interview
-   createdb enfec_ai_interview
-   psql enfec_ai_interview < /backups/enfec-ai-interview-<pre-deploy-timestamp>.sql
+   pg_dump hirevoice_ai_interview > /backups/rollback-backup.sql
+   dropdb hirevoice_ai_interview
+   createdb hirevoice_ai_interview
+   psql hirevoice_ai_interview < /backups/hirevoice-ai-interview-<pre-deploy-timestamp>.sql
    npx prisma migrate status  # Verify migrations match
    ```
 
 3. **Restart application**
    ```bash
-   sudo systemctl restart enfec-app
+   sudo systemctl restart hirevoice-app
    ```
 
 ---
@@ -686,13 +686,13 @@ If only a database migration needs to be rolled back:
 
 ```bash
 #!/bin/bash
-# /usr/local/bin/backup-enfec-db.sh
+# /usr/local/bin/backup-hirevoice-db.sh
 
 BACKUP_DIR="/backups/database"
-DB_NAME="enfec_ai_interview"
+DB_NAME="hirevoice_ai_interview"
 DB_USER="postgres"
 TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-BACKUP_FILE="$BACKUP_DIR/enfec-db-$TIMESTAMP.sql.gz"
+BACKUP_FILE="$BACKUP_DIR/hirevoice-db-$TIMESTAMP.sql.gz"
 
 mkdir -p $BACKUP_DIR
 
@@ -703,7 +703,7 @@ pg_dump -U $DB_USER $DB_NAME | gzip > $BACKUP_FILE
 if [ $? -eq 0 ]; then
     echo "Backup successful: $BACKUP_FILE"
     # Keep only last 30 days
-    find $BACKUP_DIR -name "enfec-db-*.sql.gz" -mtime +30 -delete
+    find $BACKUP_DIR -name "hirevoice-db-*.sql.gz" -mtime +30 -delete
 else
     echo "Backup FAILED: $BACKUP_FILE"
     exit 1
@@ -713,7 +713,7 @@ fi
 **Cron Schedule** (daily at 2 AM):
 
 ```
-0 2 * * * /usr/local/bin/backup-enfec-db.sh >> /var/log/backup.log 2>&1
+0 2 * * * /usr/local/bin/backup-hirevoice-db.sh >> /var/log/backup.log 2>&1
 ```
 
 **Backup Verification**
@@ -723,7 +723,7 @@ fi
 ls -lh /backups/database/ | head -10
 
 # Test restore (on standby/test server)
-gunzip < /backups/database/enfec-db-20260728-020000.sql.gz | psql test_db
+gunzip < /backups/database/hirevoice-db-20260728-020000.sql.gz | psql test_db
 
 # Verify table count matches production
 psql test_db -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';"
@@ -771,14 +771,14 @@ Git repository serves as code backup. Ensure:
 1. Restore from most recent backup:
    ```bash
    # On new database server
-   createdb enfec_ai_interview
-   psql enfec_ai_interview < /backups/enfec-ai-interview-latest.sql
+   createdb hirevoice_ai_interview
+   psql hirevoice_ai_interview < /backups/hirevoice-ai-interview-latest.sql
    ```
 
 2. Verify data integrity:
    ```bash
-   psql enfec_ai_interview -c "SELECT count(*) FROM candidate;"
-   psql enfec_ai_interview -c "SELECT count(*) FROM audit_log;"
+   psql hirevoice_ai_interview -c "SELECT count(*) FROM candidate;"
+   psql hirevoice_ai_interview -c "SELECT count(*) FROM audit_log;"
    ```
 
 3. Restart application
@@ -871,7 +871,7 @@ Git repository serves as code backup. Ensure:
      scrape_interval: 15s
    
    scrape_configs:
-     - job_name: 'enfec-app'
+     - job_name: 'hirevoice-app'
        static_configs:
          - targets: ['localhost:3001']
      - job_name: 'node'
@@ -1009,7 +1009,7 @@ Action: Email ops team
 
 1. Stop application:
    ```bash
-   sudo systemctl stop enfec-app
+   sudo systemctl stop hirevoice-app
    ```
 
 2. Verify stopped:
@@ -1020,7 +1020,7 @@ Action: Email ops team
 
 3. Start application:
    ```bash
-   sudo systemctl start enfec-app
+   sudo systemctl start hirevoice-app
    ```
 
 4. Verify started:
@@ -1032,7 +1032,7 @@ Action: Email ops team
 
 5. Check logs:
    ```bash
-   sudo journalctl -u enfec-app -n 50 -f
+   sudo journalctl -u hirevoice-app -n 50 -f
    ```
 
 **Time**: ~30 seconds  
@@ -1056,13 +1056,13 @@ Action: Email ops team
 
 3. Verify connection:
    ```bash
-   psql -h <db-host> -U <db-user> -d enfec_ai_interview -c "SELECT 1;"
+   psql -h <db-host> -U <db-user> -d hirevoice_ai_interview -c "SELECT 1;"
    # Should return: 1
    ```
 
 4. Restart application:
    ```bash
-   sudo systemctl restart enfec-app
+   sudo systemctl restart hirevoice-app
    ```
 
 5. Verify recovery:
@@ -1082,7 +1082,7 @@ Action: Email ops team
 
 1. Verify error:
    ```bash
-   tail -100 /var/log/enfec-app.log | grep -i "resend\|email"
+   tail -100 /var/log/hirevoice-app.log | grep -i "resend\|email"
    ```
 
 2. Check Resend status:
@@ -1100,7 +1100,7 @@ Action: Email ops team
      # Edit .env.production
      EMAIL_PROVIDER="console"
      # Restart app
-     sudo systemctl restart enfec-app
+     sudo systemctl restart hirevoice-app
      ```
    - Notify users that email is temporarily unavailable
    - Switch back to Resend when service returns
@@ -1126,7 +1126,7 @@ Action: Email ops team
 
 2. Review logs:
    ```bash
-   grep -i "kokoro\|whisper\|timeout" /var/log/enfec-app.log
+   grep -i "kokoro\|whisper\|timeout" /var/log/hirevoice-app.log
    ```
 
 3. **If mock provider configured**:
@@ -1142,7 +1142,7 @@ Action: Email ops team
      TTS_PROVIDER="mock"
      STT_PROVIDER="mock"
      # Restart
-     sudo systemctl restart enfec-app
+     sudo systemctl restart hirevoice-app
      ```
    - Notify users
 
@@ -1161,28 +1161,28 @@ Action: Email ops team
 
 1. Identify slow queries:
    ```bash
-   psql enfec_ai_interview -c "SELECT query, calls, mean_time FROM pg_stat_statements ORDER BY mean_time DESC LIMIT 10;"
+   psql hirevoice_ai_interview -c "SELECT query, calls, mean_time FROM pg_stat_statements ORDER BY mean_time DESC LIMIT 10;"
    ```
 
 2. Check for missing indexes:
    ```bash
-   psql enfec_ai_interview -c "SELECT * FROM pg_stat_user_indexes WHERE idx_scan = 0;"
+   psql hirevoice_ai_interview -c "SELECT * FROM pg_stat_user_indexes WHERE idx_scan = 0;"
    # If any rows, those indexes are unused
    ```
 
 3. Analyze slow query:
    ```bash
-   psql enfec_ai_interview -c "EXPLAIN ANALYZE SELECT ..."
+   psql hirevoice_ai_interview -c "EXPLAIN ANALYZE SELECT ..."
    ```
 
 4. Add missing index (if identified):
    ```bash
-   psql enfec_ai_interview -c "CREATE INDEX idx_name ON table_name(column_name);"
+   psql hirevoice_ai_interview -c "CREATE INDEX idx_name ON table_name(column_name);"
    ```
 
 5. Monitor improvement:
    ```bash
-   watch 'psql enfec_ai_interview -c "SELECT query, mean_time FROM pg_stat_statements ORDER BY mean_time DESC LIMIT 1;"'
+   watch 'psql hirevoice_ai_interview -c "SELECT query, mean_time FROM pg_stat_statements ORDER BY mean_time DESC LIMIT 1;"'
    ```
 
 **Time**: 5-30 minutes  
@@ -1205,7 +1205,7 @@ Action: Email ops team
    ```
 
 3. Common cleanup opportunities:
-   - Old backups: `rm /backups/database/enfec-db-*.sql.gz` (keep last 30 days)
+   - Old backups: `rm /backups/database/hirevoice-db-*.sql.gz` (keep last 30 days)
    - Old logs: `journalctl --vacuum=time=30d` (keep last 30 days)
    - Node modules cache: `npm cache clean --force` (not recommended for production)
 
@@ -1232,26 +1232,26 @@ Action: Email ops team
 1. Check current memory:
    ```bash
    free -h
-   ps aux --sort=-%mem | grep -E "node|enfec" | head -5
+   ps aux --sort=-%mem | grep -E "node|hirevoice" | head -5
    ```
 
 2. Monitor for 30 minutes:
    ```bash
-   watch 'ps aux --sort=-%mem | grep -E "node|enfec" | head -5'
+   watch 'ps aux --sort=-%mem | grep -E "node|hirevoice" | head -5'
    ```
 
 3. If memory grows linearly:
    - Likely memory leak in application code
    - Restart application immediately:
      ```bash
-     sudo systemctl restart enfec-app
+     sudo systemctl restart hirevoice-app
      ```
    - Memory should drop significantly
 
 4. If memory stays high after restart:
    - Check database connection pool:
      ```bash
-     psql enfec_ai_interview -c "SELECT count(*) FROM pg_stat_activity;"
+     psql hirevoice_ai_interview -c "SELECT count(*) FROM pg_stat_activity;"
      ```
    - May indicate database connection leak
    - Check application logs for errors
@@ -1393,7 +1393,7 @@ Action: Email ops team
 - [ ] Review connection count: `SELECT count(*) FROM pg_stat_activity;`
 
 **Monthly**:
-- [ ] Reindex if needed: `REINDEX DATABASE enfec_ai_interview;` (during maintenance window)
+- [ ] Reindex if needed: `REINDEX DATABASE hirevoice_ai_interview;` (during maintenance window)
 - [ ] Vacuum full if needed: `VACUUM ANALYZE;` (takes lock, do during off-hours)
 - [ ] Review and remove old audit logs if needed
 
@@ -1424,8 +1424,8 @@ Action: Email ops team
 **Configure logrotate** for application logs:
 
 ```bash
-# /etc/logrotate.d/enfec-app
-/var/log/enfec-app.log {
+# /etc/logrotate.d/hirevoice-app
+/var/log/hirevoice-app.log {
     daily
     missingok
     rotate 14
@@ -1439,8 +1439,8 @@ Action: Email ops team
 
 **Verify**:
 ```bash
-sudo logrotate -f /etc/logrotate.d/enfec-app
-ls -lh /var/log/enfec-app.log*
+sudo logrotate -f /etc/logrotate.d/hirevoice-app
+ls -lh /var/log/hirevoice-app.log*
 ```
 
 ---

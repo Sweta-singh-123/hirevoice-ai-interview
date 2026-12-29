@@ -2,7 +2,7 @@
 
 ## 1. EXACT STAFF LOGIN URL
 
-**URL:** `https://enfec-ai-interview.vercel.app/staff/login`
+**URL:** `https://your-app.example/staff/login`
 
 **Route:** `/staff/login`  
 **File:** `src/app/(marketing)/staff/login/page.tsx`  
@@ -19,7 +19,7 @@
 
 ## 2. HOW AN HR ADMIN CREATES ANOTHER STAFF ACCOUNT
 
-**Page URL:** `https://enfec-ai-interview.vercel.app/dashboard/staff`
+**Page URL:** `https://your-app.example/dashboard/staff`
 
 **Route:** `/dashboard/staff`  
 **File:** `src/app/dashboard/staff/page.tsx`  
@@ -58,7 +58,7 @@
 
 ## 3. EXACT PAGE AND BUTTON TO CREATE A CANDIDATE
 
-**Page URL:** `https://enfec-ai-interview.vercel.app/dashboard/candidates/new`
+**Page URL:** `https://your-app.example/dashboard/candidates/new`
 
 **Route:** `/dashboard/candidates/new`  
 **File:** `src/app/dashboard/candidates/new/page.tsx`  
@@ -103,7 +103,7 @@ model CandidateJobApplication {
 
 ## 4. EXACT PAGE AND BUTTON TO SCHEDULE AN INTERVIEW
 
-**Page URL:** `https://enfec-ai-interview.vercel.app/dashboard/interviews/new`
+**Page URL:** `https://your-app.example/dashboard/interviews/new`
 
 **Route:** `/dashboard/interviews/new`  
 **File:** `src/app/dashboard/interviews/new/page.tsx`  
@@ -230,7 +230,7 @@ model InterviewUID {
 - Provider: Configurable via `EMAIL_PROVIDER` env var
   - `"resend"` (production) - uses Resend.co email service
   - `"console"` (development) - logs email to console instead of sending
-- Sender: `EMAIL_FROM` env var (default `noreply@enfec.com`)
+- Sender: `EMAIL_FROM` env var (default `noreply@hirevoice.example`)
 - API Key: `RESEND_API_KEY` (required in production)
 
 **Email Template for Interview Invitations:**
@@ -250,7 +250,7 @@ model InterviewUID {
 ## 7. HOW CANDIDATE REQUESTS AND VERIFIES OTP
 
 **Step 1: Candidate Enters UID and Email**
-- **Page URL:** `https://enfec-ai-interview.vercel.app/interview/access`
+- **Page URL:** `https://your-app.example/interview/access`
 - **Route:** `/interview/access` (public, no auth required)
 - **File:** `src/app/(marketing)/interview/access/page.tsx`
 - **Component:** `CandidateAccessForm`
@@ -365,7 +365,7 @@ model OtpChallenge {
 - **Environment Variables:**
   - `EMAIL_PROVIDER`: "resend" or "console" (default: "console")
   - `RESEND_API_KEY`: API key for Resend service
-  - `EMAIL_FROM`: Sender email address (default: "noreply@enfec.com")
+  - `EMAIL_FROM`: Sender email address (default: "noreply@hirevoice.example")
   - `EMAIL_REPLY_TO`: Reply-to address (optional)
   - `APP_BASE_URL`: Base URL for email links (default: "http://localhost:3000")
 
@@ -399,7 +399,7 @@ model OtpChallenge {
 ### Interview Status Tracking
 
 **Interview List Page:**
-- **URL:** `https://enfec-ai-interview.vercel.app/dashboard/interviews`
+- **URL:** `https://your-app.example/dashboard/interviews`
 - **Route:** `/dashboard/interviews`
 - **File:** `src/app/dashboard/interviews/page.tsx`
 - **Component:** `InterviewsListView`
@@ -441,7 +441,7 @@ NOT_SCHEDULED | SCHEDULED | IN_PROGRESS | COMPLETED | FAILED | CANCELLED
 ### Interview Results/Reports
 
 **Reports Page:**
-- **URL:** `https://enfec-ai-interview.vercel.app/dashboard/reports`
+- **URL:** `https://your-app.example/dashboard/reports`
 - **Route:** `/dashboard/reports`
 - **File:** `src/app/dashboard/reports/page.tsx`
 - **Component:** `ReportsListView`

@@ -16,7 +16,7 @@
  * - Should be deleted immediately after successful use
  *
  * Usage (from command line):
- * curl -X POST https://enfec-ai-interview.vercel.app/api/admin/migrate-database \
+ * curl -X POST https://your-app.example/api/admin/migrate-database \
  *   -H "X-Migration-Secret: $MIGRATION_SECRET" \
  *   -H "Content-Type: application/json"
  */
