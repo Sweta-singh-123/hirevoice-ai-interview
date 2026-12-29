@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DemoLogin } from "@/components/ui/DemoLogin";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Logo } from "@/components/layout/Logo";
@@ -30,6 +31,7 @@ export default function StaffLoginPage() {
           </div>
 
           <StaffLoginForm dbConfigured={dbConfigured} />
+          <DemoLogin email="riya.sharma@hirevoice.example" password="DemoStaff-2026" />
         </Card>
       </Container>
     </section>

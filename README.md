@@ -29,19 +29,24 @@ npm run dev
 
 ## Explore the project
 
-There is no public live demo yet, so run it locally using the steps above. Then:
+**Live demo:** https://hirevoice-demo.vercel.app (made-up data only; visitors share it)
+
+| Role | Sign in at | Email | Password |
+|---|---|---|---|
+| Recruiter | [/staff/login](https://hirevoice-demo.vercel.app/staff/login) | `riya.sharma@hirevoice.example` | `DemoStaff-2026` |
+| Candidate | [/candidate/login](https://hirevoice-demo.vercel.app/candidate/login) | `amara.chen@example.com` | `DemoCandidate-2026` |
 
 ### 1. As the recruiter
 
-1. Open http://localhost:3000/staff/login
-2. Sign in as `riya.sharma@hirevoice.example` with the development password printed by the seed step.
+1. Open the recruiter sign-in page
+2. Sign in with the recruiter demo account.
 3. Browse **Dashboard**, **Jobs**, **Candidates**, **Interviews** and **Reports**, which are filled with made-up sample data.
 4. Under **Candidates**, add a candidate and give them a **Portal password**.
 5. Under **Interviews**, schedule an interview for that candidate.
 
 ### 2. As the candidate
 
-1. Open a private browser window at http://localhost:3000/candidate/login
+1. Open the candidate sign-in page in a private browser window
 2. Sign in with the email and portal password you just set.
 3. Open the scheduled interview and try the camera and microphone check.
 

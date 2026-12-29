@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { Card } from "@/components/ui/Card";
+import { DemoLogin } from "@/components/ui/DemoLogin";
 import { LoginPage } from "@/components/candidate/LoginPage";
 import { db } from "@/server/db";
 
@@ -44,6 +45,7 @@ export default async function LoginPageLayout() {
           </div>
 
           <LoginPage organizationId={organizationId} />
+          <DemoLogin email="amara.chen@example.com" password="DemoCandidate-2026" />
         </Card>
 
         {/* Footer */}
